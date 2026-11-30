@@ -90,11 +90,7 @@ export default async function NewsDetailPage({ params }) {
           {news.title}
         </h1>
 
-        <AuthorMeta
-          author={news.author}
-          authorImage={news.authorImage}
-          date={news.date}
-        />
+        <AuthorMeta date={news.date} />
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">

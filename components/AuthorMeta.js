@@ -1,3 +1,7 @@
+import { ARTICLE_AUTHOR_NAME } from "@/lib/site";
+
+const AUTHOR_IMAGE = "/authors/rey.jpg";
+
 function formatPublishedLabel(dateStr) {
   if (!dateStr) return "";
 
@@ -16,41 +20,23 @@ function formatPublishedLabel(dateStr) {
   return `Нийтэлсэн ${dateStr}`;
 }
 
-function authorInitials(name = "") {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
-  return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
-}
-
-export default function AuthorMeta({ author, authorImage, date }) {
-  const name = author || "Б.Э.Р.С";
-
+export default function AuthorMeta({ date }) {
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-4">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-line bg-paper">
-          {authorImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={authorImage}
-              alt={name}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-sm font-semibold text-muted">
-              {authorInitials(name)}
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0">
-          <span className="mb-1.5 block h-1 w-5 rounded-full bg-accent" aria-hidden />
-          <p className="truncate text-base font-bold tracking-wide text-ink">
-            {name}
-          </p>
-          <p className="mt-0.5 text-sm text-muted">{formatPublishedLabel(date)}</p>
-        </div>
+    <div className="mt-5 flex items-center gap-3 sm:mt-6">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={AUTHOR_IMAGE}
+        alt=""
+        width={56}
+        height={56}
+        className="h-12 w-12 shrink-0 rounded-full object-cover sm:h-14 sm:w-14"
+      />
+      <div className="min-w-0">
+        <span className="mb-1.5 block h-1 w-5 rounded-full bg-accent" aria-hidden />
+        <p className="text-[15px] font-bold leading-snug tracking-wide text-ink sm:text-base">
+          {ARTICLE_AUTHOR_NAME}
+        </p>
+        <p className="mt-0.5 text-sm text-muted">{formatPublishedLabel(date)}</p>
       </div>
     </div>
   );
