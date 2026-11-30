@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
+import { articleSocialMetadata } from "@/lib/site";
 import NewsCard from "@/components/NewsCard";
 import AuthorMeta from "@/components/AuthorMeta";
 import PageShell from "@/components/PageShell";
@@ -15,10 +16,7 @@ export async function generateMetadata({ params }) {
   try {
     const news = await getNewsBySlug(slug);
     if (!news) return { title: "Мэдээ олдсонгүй" };
-    return {
-      title: `${news.title} | BERS.mn`,
-      description: news.summary,
-    };
+    return articleSocialMetadata(news, slug);
   } catch {
     return { title: "Мэдээ олдсонгүй" };
   }
