@@ -1,5 +1,6 @@
 import { Manrope, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
@@ -14,8 +15,9 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata = {
-  title: "BERS.mn",
-  description: "АНУ дахь Монголчуудад зориулсан мэдээллийн эх сурвалж",
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({ children }) {

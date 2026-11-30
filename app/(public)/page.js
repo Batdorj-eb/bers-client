@@ -3,8 +3,11 @@ import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import { getAds, getNewsList } from "@/lib/api";
+import { homeSocialMetadata } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = homeSocialMetadata;
 
 export default async function HomePage() {
   let newsList = [];
