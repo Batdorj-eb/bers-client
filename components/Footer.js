@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 
-const ABOUT =
-  "BERS.mn бол АНУ дахь монголчуудад зориулсан мэдээллийн эх сурвалж. Цагаачлал, хууль, бизнес, боловсрол, эрүүл мэнд болон хамт олны найдвартай мэдээг монгол хэлээр хүргэнэ.";
+export const FOOTER_ABOUT =
+  "Bers.mn бол АНУ-д амьдарч буй Монголчуудад зориулсан цорын ганц мэдээллийн цахим хэвлэл юм. Бид цагаачлал, виз, хууль, мужуудын шийдвэр, бизнес, даатгал болон монгол, дэлхийн мэдээг баталгаат эх сурвалжуудаас шуурхай, ойлгомжтой, үнэн зөвөөр өдөр бүр хүргэдэг.";
 
 export default function Footer() {
   const year = new Date().getFullYear();
@@ -25,7 +25,7 @@ export default function Footer() {
           <h2 className="font-display text-xl font-bold tracking-tight text-white">
             Бидний тухай
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-white/70">{ABOUT}</p>
+          <p className="mt-3 text-sm leading-relaxed text-white/70">{FOOTER_ABOUT}</p>
           <ul className="mt-4 flex flex-col gap-2 text-sm text-white/75">
             <li>
               <span className="text-white/45">Имэйл: </span>

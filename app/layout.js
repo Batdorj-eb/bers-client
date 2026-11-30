@@ -1,6 +1,7 @@
 import { Manrope, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { FOOTER_ABOUT } from "@/components/Footer";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
@@ -25,6 +26,7 @@ const organizationJsonLd = {
   "@type": "Organization",
   name: "BERS.mn",
   url: SITE_URL,
+  description: FOOTER_ABOUT,
   email: "bersmn@gmail.com",
   telephone: "+1-720-257-2799",
   address: {
