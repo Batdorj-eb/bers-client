@@ -20,10 +20,30 @@ export const metadata = {
   description: SITE_DESCRIPTION,
 };
 
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "BERS.mn",
+  url: SITE_URL,
+  email: "bersmn@gmail.com",
+  telephone: "+1-720-257-2799",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Denver",
+    addressRegion: "CO",
+    addressCountry: "US",
+  },
+  sameAs: ["https://www.facebook.com/bers.mn"],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="mn" className={`${manrope.variable} ${sourceSerif.variable}`}>
       <body className="min-h-screen font-body antialiased text-ink">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
         {children}
       </body>
     </html>
