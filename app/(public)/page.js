@@ -3,6 +3,7 @@ import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import { getAds, getNewsList } from "@/lib/api";
+import { author } from "@/lib/author";
 import { homeSocialMetadata } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
@@ -58,8 +59,18 @@ export default async function HomePage() {
             <p className="mt-4 max-w-2xl animate-fade-up delay-2 text-base leading-relaxed text-white/80 sm:text-lg">
               {featured.summary}
             </p>
-            <p className="mt-5 animate-fade-up delay-3 text-sm text-white/55">
-              {featured.author} · {featured.date}
+            <p className="mt-5 flex animate-fade-up items-center gap-2 delay-3 text-sm text-white/55">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={author.avatar}
+                alt=""
+                width={18}
+                height={18}
+                className="h-[18px] w-[18px] shrink-0 rounded-full object-cover"
+              />
+              <span>
+                {author.name} · {featured.date}
+              </span>
               <span className="ml-3 inline-flex items-center gap-1 font-semibold text-white transition group-hover:gap-2">
                 Унших
                 <span aria-hidden>→</span>
