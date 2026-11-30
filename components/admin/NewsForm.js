@@ -1,8 +1,27 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { uploadImage } from "@/lib/api";
 import { useAuth } from "@/components/admin/AuthProvider";
+import {
+  clearEditorDraft,
+  editorFieldsEqual,
+  readEditorDraftSnapshot,
+  useEditorDraft,
+  writeEditorDraft,
+} from "@/lib/editorDraft";
+
+function formFromInitial(initial, categories) {
+  return {
+    title: initial?.title || "",
+    slug: initial?.slug || "",
+    categorySlug: initial?.categorySlug || categories[0]?.slug || "",
+    summary: initial?.summary || "",
+    content: initial?.content || "",
+    image: initial?.image || "",
+    date: initial?.date || new Date().toISOString().slice(0, 10),
+  };
+}
 
 function ImageUploadField({
   label,
@@ -108,21 +127,27 @@ export default function NewsForm({
   onSubmit,
   isPending,
   submitLabel = "Хадгалах",
+  draftKey,
 }) {
   const { user } = useAuth();
-  const [form, setForm] = useState({
-    title: initial?.title || "",
-    slug: initial?.slug || "",
-    categorySlug: initial?.categorySlug || categories[0]?.slug || "",
-    summary: initial?.summary || "",
-    content: initial?.content || "",
-    image: initial?.image || "",
-    date: initial?.date || new Date().toISOString().slice(0, 10),
-  });
+  const [baseline, setBaseline] = useState(() =>
+    formFromInitial(initial, categories)
+  );
+  const [edits, setEdits] = useState(null);
+  const [ignoredStored, setIgnoredStored] = useState(false);
+  const stored = useEditorDraft(draftKey);
+  const restored = useMemo(() => {
+    if (ignoredStored || !stored || editorFieldsEqual(stored, baseline)) return null;
+    const categoryOk = categories.some((cat) => cat.slug === stored.categorySlug);
+    if (categoryOk) return stored;
+    return { ...stored, categorySlug: baseline.categorySlug };
+  }, [ignoredStored, stored, baseline, categories]);
+  const form = edits ?? restored ?? baseline;
+  const localSaved = Boolean(stored && !editorFieldsEqual(stored, baseline));
 
   const setField = (key, value) => {
-    setForm((prev) => {
-      const next = { ...prev, [key]: value };
+    setEdits((prev) => {
+      const next = { ...(prev ?? restored ?? baseline), [key]: value };
       if (key === "title" && !initial?.slug) {
         const base = value
           .toLowerCase()
@@ -138,9 +163,37 @@ export default function NewsForm({
     });
   };
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (!draftKey || isPending) return undefined;
+    const current = readEditorDraftSnapshot(draftKey);
+    if (editorFieldsEqual(form, baseline)) {
+      if (current) clearEditorDraft(draftKey);
+      return undefined;
+    }
+    if (current && editorFieldsEqual(current, form)) return undefined;
+    const timer = window.setTimeout(() => {
+      writeEditorDraft(draftKey, form);
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [form, baseline, draftKey, isPending]);
+
+  const revertLocal = () => {
+    clearEditorDraft(draftKey);
+    setEdits(null);
+    setIgnoredStored(true);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSubmit(form);
+    try {
+      await onSubmit(form);
+      setBaseline({ ...form });
+      setEdits(null);
+      setIgnoredStored(true);
+      clearEditorDraft(draftKey);
+    } catch {
+      // The parent page shows the error.
+    }
   };
 
   const fieldClass =
@@ -151,6 +204,34 @@ export default function NewsForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 border border-line bg-surface p-5 sm:p-6">
+      <div className="border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
+        <p>
+          Сервер ноорог хадгалахгүй. Бичсэн зүйл энэ хөтөч дээр автоматаар
+          үлдэнэ. Товчийг дарахад мэдээ нийтэд гарна.
+        </p>
+        {restored && !edits && (
+          <p className="mt-2 font-medium text-ink">
+            Энэ хөтөч дээр үлдсэн хуулбарыг сэргээлээ. Серверт хадгалаагүй.
+          </p>
+        )}
+        {localSaved && edits && (
+          <p className="mt-2 text-muted">
+            Энэ хөтөч дээр хадгалсан. Серверт илгээгээгүй.
+          </p>
+        )}
+        {localSaved && (
+          <button
+            type="button"
+            onClick={revertLocal}
+            disabled={isPending}
+            className="mt-2 text-sm font-medium text-accent-deep hover:underline disabled:opacity-50"
+          >
+            {initial?.slug
+              ? "Сервер дээрх хувилбар руу буцах"
+              : "Хөтчийн хуулбарыг арилгах"}
+          </button>
+        )}
+      </div>
       <div className="flex items-center gap-3 border border-line bg-paper/50 px-4 py-3">
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-line bg-white">
           {authorImage ? (
