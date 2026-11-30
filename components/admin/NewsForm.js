@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { uploadImage } from "@/lib/api";
 import { useAuth } from "@/components/admin/AuthProvider";
 import {
@@ -143,7 +143,6 @@ export default function NewsForm({
     return { ...stored, categorySlug: baseline.categorySlug };
   }, [ignoredStored, stored, baseline, categories]);
   const form = edits ?? restored ?? baseline;
-  const localSaved = Boolean(stored && !editorFieldsEqual(stored, baseline));
 
   const setField = (key, value) => {
     setEdits((prev) => {
@@ -204,33 +203,26 @@ export default function NewsForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 border border-line bg-surface p-5 sm:p-6">
-      <div className="border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
-        <p>
-          Сервер ноорог хадгалахгүй. Бичсэн зүйл энэ хөтөч дээр автоматаар
-          үлдэнэ. Товчийг дарахад мэдээ нийтэд гарна.
-        </p>
-        {restored && !edits && (
-          <p className="mt-2 font-medium text-ink">
-            Энэ хөтөч дээр үлдсэн хуулбарыг сэргээлээ. Серверт хадгалаагүй.
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
+        <div className="min-w-0">
+          <p>
+            Ноорог зөвхөн энэ хөтөч дээр хадгалагдана. {submitLabel} дарвал шууд
+            нийтлэгдэнэ.
           </p>
-        )}
-        {localSaved && edits && (
-          <p className="mt-2 text-muted">
-            Энэ хөтөч дээр хадгалсан. Серверт илгээгээгүй.
-          </p>
-        )}
-        {localSaved && (
-          <button
-            type="button"
-            onClick={revertLocal}
-            disabled={isPending}
-            className="mt-2 text-sm font-medium text-accent-deep hover:underline disabled:opacity-50"
-          >
-            {initial?.slug
-              ? "Сервер дээрх хувилбар руу буцах"
-              : "Хөтчийн хуулбарыг арилгах"}
-          </button>
-        )}
+          {restored && !edits && (
+            <p className="mt-1 font-medium text-ink">
+              Энэ хөтөч дээр үлдсэн ноорог сэргээгдлээ.
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={revertLocal}
+          disabled={isPending}
+          className="shrink-0 border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-50"
+        >
+          Ноорог цэвэрлэх
+        </button>
       </div>
       <div className="flex items-center gap-3 border border-line bg-paper/50 px-4 py-3">
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-line bg-white">
