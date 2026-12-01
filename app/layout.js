@@ -21,6 +21,11 @@ export const metadata = {
   description: SITE_DESCRIPTION,
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 const organizationJsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",

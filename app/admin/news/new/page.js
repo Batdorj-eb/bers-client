@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState } from "react";
 import { createNews } from "@/lib/api";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
@@ -23,23 +23,25 @@ function slugify(text) {
 export default function AdminNewNewsPage() {
   const router = useRouter();
   const { showToast } = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setPending] = useState(false);
 
-  const onSubmit = (values) => {
-    startTransition(async () => {
-      try {
-        const slug = values.slug?.trim() || slugify(values.title);
-        const created = await createNews({ ...values, slug });
-        showToast({ message: "Мэдээ амжилттай үүслээ", type: "success" });
-        router.push(`/admin/news/${created.slug}/edit`);
-        router.refresh();
-      } catch (err) {
-        showToast({
-          message: err.message || "Хадгалж чадсангүй",
-          type: "error",
-        });
-      }
-    });
+  const onSubmit = async (values) => {
+    setPending(true);
+    try {
+      const slug = values.slug?.trim() || slugify(values.title);
+      const created = await createNews({ ...values, slug });
+      showToast({ message: "Мэдээ амжилттай үүслээ", type: "success" });
+      router.push(`/admin/news/${created.slug}/edit`);
+      router.refresh();
+    } catch (err) {
+      showToast({
+        message: err.message || "Хадгалж чадсангүй",
+        type: "error",
+      });
+      throw err;
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
@@ -51,6 +53,7 @@ export default function AdminNewNewsPage() {
         categories={categories}
         isPending={isPending}
         submitLabel="Үүсгэх"
+        draftKey="new"
         onSubmit={onSubmit}
       />
     </div>
