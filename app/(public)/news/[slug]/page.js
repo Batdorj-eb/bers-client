@@ -81,7 +81,7 @@ export default async function NewsDetailPage({ params }) {
         )}
       </nav>
 
-      <article className="animate-fade-up">
+      <article className="article-copy min-w-0 max-w-full animate-fade-up">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
           {news.category}
         </p>

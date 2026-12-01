@@ -20,6 +20,11 @@ export const metadata = {
   description: SITE_DESCRIPTION,
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="mn" className={`${manrope.variable} ${sourceSerif.variable}`}>

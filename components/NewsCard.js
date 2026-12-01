@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { author } from "@/lib/author";
 
 export default function NewsCard({ news }) {
   return (
@@ -24,8 +25,18 @@ export default function NewsCard({ news }) {
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
           {news.summary}
         </p>
-        <p className="mt-3 text-xs text-muted/80">
-          {news.author} · {news.date}
+        <p className="mt-3 flex min-w-0 items-center gap-2 text-xs text-muted/80">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={author.avatar}
+            alt=""
+            width={18}
+            height={18}
+            className="h-[18px] w-[18px] shrink-0 rounded-full object-cover"
+          />
+          <span className="min-w-0 truncate">
+            {author.name} · {news.date}
+          </span>
         </p>
       </div>
     </Link>
