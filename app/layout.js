@@ -1,6 +1,7 @@
 import { Manrope, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { FOOTER_ABOUT } from "@/components/Footer";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
@@ -25,10 +26,31 @@ export const viewport = {
   initialScale: 1,
 };
 
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "BERS.mn",
+  url: SITE_URL,
+  description: FOOTER_ABOUT,
+  email: "bersmn@gmail.com",
+  telephone: "+1-720-257-2799",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Denver",
+    addressRegion: "CO",
+    addressCountry: "US",
+  },
+  sameAs: ["https://www.facebook.com/bers.mn"],
+};
+
 export default function RootLayout({ children }) {
   return (
     <html lang="mn" className={`${manrope.variable} ${sourceSerif.variable}`}>
       <body className="min-h-screen font-body antialiased text-ink">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+        />
         {children}
       </body>
     </html>
