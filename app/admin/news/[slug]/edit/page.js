@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { getNewsBySlug, updateNews } from "@/lib/api";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
@@ -14,7 +14,7 @@ export default function AdminEditNewsPage() {
   const [news, setNews] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setPending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,24 +34,26 @@ export default function AdminEditNewsPage() {
     };
   }, [slug]);
 
-  const onSubmit = (values) => {
-    startTransition(async () => {
-      try {
-        const updated = await updateNews(slug, values);
-        showToast({ message: "Мэдээ амжилттай хадгалагдлаа", type: "success" });
-        if (updated.slug !== slug) {
-          router.replace(`/admin/news/${updated.slug}/edit`);
-        } else {
-          setNews(updated);
-        }
-        router.refresh();
-      } catch (err) {
-        showToast({
-          message: err.message || "Хадгалж чадсангүй",
-          type: "error",
-        });
+  const onSubmit = async (values) => {
+    setPending(true);
+    try {
+      const updated = await updateNews(slug, values);
+      showToast({ message: "Мэдээ амжилттай хадгалагдлаа", type: "success" });
+      if (updated.slug !== slug) {
+        router.replace(`/admin/news/${updated.slug}/edit`);
+      } else {
+        setNews(updated);
       }
-    });
+      router.refresh();
+    } catch (err) {
+      showToast({
+        message: err.message || "Хадгалж чадсангүй",
+        type: "error",
+      });
+      throw err;
+    } finally {
+      setPending(false);
+    }
   };
 
   if (loading) {
@@ -76,6 +78,7 @@ export default function AdminEditNewsPage() {
         initial={news}
         isPending={isPending}
         submitLabel="Хадгалах"
+        draftKey={`edit:${slug}`}
         onSubmit={onSubmit}
       />
     </div>
