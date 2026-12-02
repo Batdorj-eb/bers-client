@@ -11,6 +11,7 @@ const manrope = Manrope({
 
 const sourceSerif = Source_Serif_4({
   subsets: ["latin", "cyrillic"],
+  style: ["normal", "italic"],
   variable: "--font-source-serif",
   display: "swap",
 });

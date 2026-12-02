@@ -122,7 +122,8 @@ body {
 .article-copy,
 .news-lead,
 .news-body,
-.prose-news {
+.prose-news,
+.source-note {
   overflow-wrap: anywhere;
   word-break: break-word;
 }

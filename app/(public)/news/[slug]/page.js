@@ -11,6 +11,71 @@ import CommentSection from "@/components/CommentSection";
 
 export const dynamic = "force-dynamic";
 
+function isSourceHeading(text) {
+  return /^эх\s+сурвалж(?=$|[\s:;,.])/i.test(text);
+}
+
+function isImageCredit(text) {
+  return /^зураг(?=$|[\s:;,.])/i.test(text);
+}
+
+function splitArticleContent(content) {
+  const paragraphs = String(content || "")
+    .split("\n")
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+
+  let sourceIndex = -1;
+  for (let i = paragraphs.length - 1; i >= 0; i -= 1) {
+    if (isSourceHeading(paragraphs[i])) {
+      sourceIndex = i;
+      break;
+    }
+  }
+
+  if (
+    sourceIndex === -1 &&
+    paragraphs.length > 0 &&
+    isImageCredit(paragraphs[paragraphs.length - 1])
+  ) {
+    sourceIndex = paragraphs.length - 1;
+  }
+
+  if (sourceIndex === -1) {
+    return { body: paragraphs, attribution: [] };
+  }
+
+  return {
+    body: paragraphs.slice(0, sourceIndex),
+    attribution: paragraphs.slice(sourceIndex),
+  };
+}
+
+function ArticleBody({ content }) {
+  const { body, attribution } = splitArticleContent(content);
+
+  return (
+    <>
+      {body.length > 0 && (
+        <div className="prose-news mt-6 max-w-none text-base leading-8 text-ink-soft sm:text-[1.05rem] sm:leading-8">
+          {body.map((paragraph, index) => (
+            <p key={index} className="news-body">
+              {paragraph}
+            </p>
+          ))}
+        </div>
+      )}
+      {attribution.length > 0 && (
+        <div className="source-note mt-8 space-y-1 border-t border-line/70 pt-4 text-left font-display text-[0.95rem] leading-7 italic break-words text-muted">
+          {attribution.map((paragraph, index) => (
+            <p key={index}>{paragraph}</p>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
@@ -109,15 +174,7 @@ export default async function NewsDetailPage({ params }) {
           </p>
         )}
 
-        <div className="prose-news mt-6 max-w-none text-base leading-8 text-ink-soft sm:text-[1.05rem] sm:leading-8">
-          {news.content.split("\n").map((para, i) =>
-            para.trim() ? (
-              <p key={i} className="news-body">
-                {para}
-              </p>
-            ) : null
-          )}
-        </div>
+        <ArticleBody content={news.content} />
       </article>
 
       <CommentSection slug={news.slug} />
