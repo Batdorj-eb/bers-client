@@ -186,7 +186,7 @@ export default function AdminAdsPage() {
                     <img
                       src={ad.image}
                       alt={ad.title || meta.label}
-                      className="absolute inset-0 h-full w-full object-cover"
+                      className="absolute inset-0 h-full w-full object-contain"
                     />
                   ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 px-3 text-center">
