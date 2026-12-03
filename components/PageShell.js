@@ -15,12 +15,12 @@ export default async function PageShell({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+    <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:py-10">
       {showTopAd && (
         <AdSlot ad={ads.topBanner} size="banner" className="mb-8" />
       )}
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
         <div className="min-w-0">
           {children}
           {showMidAd && (
