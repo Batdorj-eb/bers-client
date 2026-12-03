@@ -81,7 +81,7 @@ export async function generateMetadata({ params }) {
   try {
     const news = await getNewsBySlug(slug);
     if (!news) return { title: "Мэдээ олдсонгүй" };
-    return articleSocialMetadata(news, slug);
+    return await articleSocialMetadata(news, slug);
   } catch {
     return { title: "Мэдээ олдсонгүй" };
   }
