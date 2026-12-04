@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const SIZE_CONFIG = {
   banner: {
     // Leaderboard. The image keeps its own ratio so a short phone
@@ -17,10 +19,43 @@ const SIZE_CONFIG = {
   },
 };
 
-export default function AdSlot({ ad, size = "banner", className = "" }) {
-  if (!ad || ad.isActive === false) return null;
+function EmptyAdSlot({ ad, config }) {
+  return (
+    <aside
+      aria-label="Зар"
+      className={`ad-slot overflow-hidden border border-dashed border-line bg-paper ${config.placeholder}`}
+    >
+      <Link
+        href="/advertise"
+        aria-label="Зар сурталчилгаа байршуулах"
+        className="absolute inset-0 flex h-full w-full items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <span className="flex h-full w-full flex-col items-center justify-center gap-1 bg-surface/70 px-3 py-2 text-center">
+          <span className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
+            Зар
+          </span>
+          {ad?.size ? (
+            <span className="text-[10px] text-muted/70">{ad.size}</span>
+          ) : null}
+        </span>
+      </Link>
+    </aside>
+  );
+}
 
+export default function AdSlot({ ad, size = "banner", className = "" }) {
   const config = SIZE_CONFIG[size] || SIZE_CONFIG.banner;
+  const filled = Boolean(ad && ad.isActive !== false && ad.image);
+
+  if (!filled) {
+    if (ad && ad.isActive === false) return null;
+    return (
+      <div className={`ad-slot-wrap w-full min-w-0 max-w-full ${className}`}>
+        <EmptyAdSlot ad={ad} config={config} />
+      </div>
+    );
+  }
+
   const label = ad.label || "Зар";
   const external = Boolean(ad.href && ad.href !== "#");
 
@@ -28,39 +63,20 @@ export default function AdSlot({ ad, size = "banner", className = "" }) {
     <div className={`ad-slot-wrap w-full min-w-0 max-w-full ${className}`}>
       <aside
         aria-label={label}
-        className={`ad-slot overflow-hidden border border-line bg-paper ${
-          ad.image ? config.media : config.placeholder
-        }`}
+        className={`ad-slot overflow-hidden border border-line bg-paper ${config.media}`}
       >
         <a
           href={ad.href || "#"}
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
-          className={
-            ad.image
-              ? "block w-full max-w-full"
-              : "absolute inset-0 flex h-full w-full items-center justify-center"
-          }
+          className="block w-full max-w-full"
         >
-          {ad.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={ad.image}
-              alt={ad.title || label}
-              className="block h-auto w-full max-w-full object-contain"
-            />
-          ) : (
-            <span className="flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-transparent bg-surface/70 px-4 py-3 text-center transition hover:bg-paper-deep/50">
-              <span className="text-[10px] font-semibold tracking-[0.14em] text-muted uppercase">
-                {ad.label}
-              </span>
-              <span className="font-display text-sm font-bold text-ink-soft sm:text-base">
-                {ad.title}
-              </span>
-              <span className="text-xs text-muted">{ad.subtitle}</span>
-              <span className="text-[10px] text-muted/70">{ad.size}</span>
-            </span>
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ad.image}
+            alt={ad.title || label}
+            className="block h-auto w-full max-w-full object-contain"
+          />
         </a>
       </aside>
     </div>
