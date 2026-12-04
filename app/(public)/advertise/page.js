@@ -16,6 +16,10 @@ const image = {
 export const metadata = {
   title: `${title} | BERS.mn`,
   description: ADVERTISE_INTRO,
+  robots: {
+    index: false,
+    follow: false,
+  },
   alternates: { canonical: pageUrl },
   openGraph: {
     title,

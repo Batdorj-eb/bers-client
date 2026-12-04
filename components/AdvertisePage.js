@@ -161,6 +161,7 @@ export default function AdvertisePage() {
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("editing");
   const [submitted, setSubmitted] = useState(null);
+  const [ratesOpen, setRatesOpen] = useState(false);
 
   const selection = useMemo(() => {
     return AD_PRODUCTS.filter((item) => checked[item.id]).map((item) => ({
@@ -228,7 +229,7 @@ export default function AdvertisePage() {
   };
 
   return (
-    <article className="mx-auto w-full min-w-0 max-w-3xl px-4 py-8 sm:py-12">
+    <article className="mx-auto w-full min-w-0 max-w-3xl px-4 py-8 [overflow-anchor:none] sm:py-12">
       <header className="border-b border-line pb-4">
         <h1 className="font-display text-[1.65rem] font-bold leading-tight tracking-tight text-ink sm:text-4xl">
           Зар сурталчилгаа байршуулах
@@ -238,6 +239,30 @@ export default function AdvertisePage() {
         </p>
       </header>
 
+      <div className="mt-6">
+        <button
+          type="button"
+          id="rate-toggle"
+          aria-expanded={ratesOpen}
+          aria-controls="rate-panel"
+          onClick={() => setRatesOpen((open) => !open)}
+          className="inline-flex min-h-11 w-full items-center justify-center bg-ink px-4 text-sm font-semibold text-white transition hover:bg-ink-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-auto sm:min-w-56"
+        >
+          <span className="inline-block min-w-44 text-center">
+            {ratesOpen ? "Үнийн санал хаах" : "Үнийн санал харах"}
+          </span>
+        </button>
+      </div>
+
+      <div
+        id="rate-panel"
+        role="region"
+        aria-labelledby="rate-toggle"
+        hidden={!ratesOpen}
+        className="min-w-0 [overflow-anchor:none]"
+      >
+      {ratesOpen ? (
+      <>
       {AD_GROUPS.map((group) => (
         <RateTable key={group.id} group={group} />
       ))}
@@ -344,6 +369,9 @@ export default function AdvertisePage() {
         <p className="mt-3 text-sm leading-relaxed text-muted">{ESTIMATE_NOTE}</p>
         <p className="mt-1 text-sm leading-relaxed text-muted">{LABEL_NOTE}</p>
       </section>
+      </>
+      ) : null}
+      </div>
 
       <section className="mt-8 min-w-0" aria-labelledby="request-heading">
         <h2
@@ -519,7 +547,19 @@ export default function AdvertisePage() {
             <div className="mt-4 border border-line bg-white px-3 py-3">
               <h3 className="text-sm font-semibold text-ink">Сонгосон</h3>
               <div className="mt-2">
-                <QuoteLines quote={quote.ok ? quote : { lines: [], totalMnt: 0 }} />
+                {ratesOpen ? (
+                  <QuoteLines quote={quote.ok ? quote : { lines: [], totalMnt: 0 }} />
+                ) : quote.ok && quote.lines.length ? (
+                  <ul className="flex flex-col gap-2 text-sm text-ink-soft">
+                    {quote.lines.map((line) => (
+                      <li key={line.id}>
+                        {line.name} · {line.quantity} {lineUnitLabel(line)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-muted">Сонгосон зүйл алга.</p>
+                )}
               </div>
             </div>
 
