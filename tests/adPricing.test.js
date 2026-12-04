@@ -103,6 +103,6 @@ test("public copy stays the owner text", () => {
   assert.match(LABEL_NOTE, /«Ивээн тэтгэгч»/);
   assert.equal(
     SUCCESS_MESSAGE,
-    "Хүсэлт тань хүлээн авлаа. Бид туулах өдрийн дотор тантай холбогдоно."
+    "Хүсэлт тань хүлээн авлаа. Бид 24 цагийн дотор тантай холбогдоно."
   );
 });
