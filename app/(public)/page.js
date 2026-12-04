@@ -3,6 +3,7 @@ import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import { getAds, getNewsList } from "@/lib/api";
+import { arrangeHomeNews } from "@/lib/featured";
 import { author } from "@/lib/author";
 import { homeSocialMetadata } from "@/lib/site";
 
@@ -22,7 +23,9 @@ export default async function HomePage() {
     console.error("Failed to load news:", err.message);
   }
 
-  if (newsList.length === 0) {
+  const { featured, rest } = arrangeHomeNews(newsList);
+
+  if (!featured) {
     return (
       <PageShell>
         <p className="border border-line bg-surface/70 px-6 py-12 text-center text-muted">
@@ -31,8 +34,6 @@ export default async function HomePage() {
       </PageShell>
     );
   }
-
-  const [featured, ...rest] = newsList;
 
   return (
     <>
