@@ -12,7 +12,7 @@ export default async function Sidebar({ ads = {} }) {
   }
 
   return (
-    <aside className="flex flex-col gap-8 lg:sticky lg:top-6 lg:self-start">
+    <aside className="flex w-full min-w-0 flex-col gap-8 lg:sticky lg:top-6 lg:self-start">
       <AdSlot ad={ads.sidebar} size="rectangle" />
 
       <section>
