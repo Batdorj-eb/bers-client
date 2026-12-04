@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { getNewsBySlug, updateNews } from "@/lib/api";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
+import FeaturedPin from "@/components/admin/FeaturedPin";
 import { useToast } from "@/components/admin/Toast";
 
 export default function AdminEditNewsPage() {
@@ -73,6 +74,7 @@ export default function AdminEditNewsPage() {
       <h1 className="mb-6 font-display text-3xl font-bold text-ink">
         Мэдээ засах
       </h1>
+      <FeaturedPin news={news} onUpdated={setNews} />
       <NewsForm
         categories={categories}
         initial={news}

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { deleteNews, getNewsList } from "@/lib/api";
+import { FeaturedListBadge, FeaturedUnpinButton } from "@/components/admin/FeaturedPin";
+import { pickFeaturedArticle } from "@/lib/featured";
 
 export default function AdminNewsListPage() {
   const [news, setNews] = useState([]);
@@ -38,6 +40,8 @@ export default function AdminNewsListPage() {
       }
     });
   };
+
+  const pinnedHero = pickFeaturedArticle(news);
 
   return (
     <div>
@@ -95,6 +99,10 @@ export default function AdminNewsListPage() {
                   <td className="px-4 py-3">
                     <p className="font-semibold text-ink">{item.title}</p>
                     <p className="mt-0.5 text-xs text-muted">{item.slug}</p>
+                    <FeaturedListBadge
+                      item={item}
+                      onHome={pinnedHero?.slug === item.slug}
+                    />
                   </td>
                   <td className="hidden px-4 py-3 text-ink-soft md:table-cell">
                     {item.category}
@@ -125,6 +133,23 @@ export default function AdminNewsListPage() {
                       >
                         Устгах
                       </button>
+                      <FeaturedUnpinButton
+                        item={item}
+                        disabled={isPending}
+                        onChanged={(next) => {
+                          setNews((prev) =>
+                            prev.map((row) =>
+                              row.slug === next.slug
+                                ? {
+                                    ...row,
+                                    featuredUntil: null,
+                                    featuredAt: null,
+                                  }
+                                : row
+                            )
+                          );
+                        }}
+                      />
                     </div>
                   </td>
                 </tr>
