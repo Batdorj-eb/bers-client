@@ -2,12 +2,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
+import { isDraftArticle, withoutDrafts } from "@/lib/newsVisibility";
 import { articleSocialMetadata } from "@/lib/site";
 import NewsCard from "@/components/NewsCard";
 import AuthorMeta from "@/components/AuthorMeta";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
+import AdminEditLink from "@/components/AdminEditLink";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +82,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
     const news = await getNewsBySlug(slug);
-    if (!news) return { title: "Мэдээ олдсонгүй" };
+    if (!news || isDraftArticle(news)) return { title: "Мэдээ олдсонгүй" };
     return articleSocialMetadata(news, slug);
   } catch {
     return { title: "Мэдээ олдсонгүй" };
@@ -98,7 +100,7 @@ export default async function NewsDetailPage({ params }) {
     news = null;
   }
 
-  if (!news) {
+  if (!news || isDraftArticle(news)) {
     notFound();
   }
 
@@ -113,9 +115,11 @@ export default async function NewsDetailPage({ params }) {
       getAds().catch(() => ({})),
     ]);
     ads = adsData || {};
-    moreNews = (list || []).filter((item) => item.slug !== news.slug).slice(0, 3);
+    moreNews = withoutDrafts(list)
+      .filter((item) => item.slug !== news.slug)
+      .slice(0, 3);
     if (moreNews.length === 0) {
-      const all = (await getNewsList({ limit: 4 })) || [];
+      const all = withoutDrafts(await getNewsList({ limit: 4 }));
       moreNews = all.filter((item) => item.slug !== news.slug).slice(0, 3);
     }
   } catch {
@@ -147,9 +151,12 @@ export default async function NewsDetailPage({ params }) {
       </nav>
 
       <article className="article-copy min-w-0 max-w-full animate-fade-up">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-          {news.category}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            {news.category}
+          </p>
+          <AdminEditLink slug={news.slug} />
+        </div>
 
         <h1 className="mt-3 font-display text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-4xl md:text-[2.75rem]">
           {news.title}

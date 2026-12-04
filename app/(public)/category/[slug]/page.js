@@ -3,6 +3,7 @@ import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
 import { categories, getCategoryBySlug } from "@/lib/newsData";
 import { getNewsList } from "@/lib/api";
+import { withoutDrafts } from "@/lib/newsVisibility";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +31,7 @@ export default async function CategoryPage({ params }) {
 
   let items = [];
   try {
-    items = (await getNewsList({ category: category.slug })) || [];
+    items = withoutDrafts(await getNewsList({ category: category.slug }));
   } catch (err) {
     console.error("Failed to load category news:", err.message);
   }
