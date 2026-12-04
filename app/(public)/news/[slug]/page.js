@@ -8,6 +8,7 @@ import AuthorMeta from "@/components/AuthorMeta";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
+import NewsletterSignup from "@/components/NewsletterSignup";
 
 export const dynamic = "force-dynamic";
 
@@ -175,6 +176,7 @@ export default async function NewsDetailPage({ params }) {
         )}
 
         <ArticleBody content={news.content} />
+        <NewsletterSignup className="mt-10" />
       </article>
 
       <CommentSection slug={news.slug} />

@@ -52,6 +52,14 @@ const organizationJsonLd = {
 export default function RootLayout({ children }) {
   return (
     <html lang="mn" className={`${manrope.variable} ${sourceSerif.variable}`}>
+      <head>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={SITE_TITLE}
+          href={`${SITE_URL}/rss.xml`}
+        />
+      </head>
       <body className="min-h-screen font-body antialiased text-ink">
         <script
           type="application/ld+json"
