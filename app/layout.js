@@ -1,6 +1,11 @@
 import { Manrope, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
-import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/site";
+import {
+  FACEBOOK_PAGE_URL,
+  SITE_DESCRIPTION,
+  SITE_TITLE,
+  SITE_URL,
+} from "@/lib/site";
 import { FOOTER_ABOUT } from "@/components/Footer";
 
 const manrope = Manrope({
@@ -41,7 +46,7 @@ const organizationJsonLd = {
     addressRegion: "CO",
     addressCountry: "US",
   },
-  sameAs: ["https://www.facebook.com/bers.mn"],
+  sameAs: [FACEBOOK_PAGE_URL],
 };
 
 export default function RootLayout({ children }) {
