@@ -28,16 +28,10 @@ export default function Header() {
       <div className="mx-auto max-w-6xl px-4 pb-5 pt-2 sm:pb-6 sm:pt-3">
         <Link
           href="/"
-          className="group inline-block animate-fade-up"
+          className="group inline-block animate-fade-up font-display text-[2.35rem] font-bold leading-none tracking-tight text-ink transition duration-300 group-hover:opacity-90 sm:text-[3.15rem] md:text-[3.5rem]"
           aria-label="BERS.mn нүүр хуудас"
         >
-          <img
-            src="/bers-logo.svg"
-            alt="BERS.mn"
-            width={280}
-            height={64}
-            className="h-12 w-auto transition duration-300 group-hover:opacity-90 sm:h-16 md:h-[4.5rem]"
-          />
+          BERS<span className="text-accent">.mn</span>
         </Link>
         <p className="mt-2 max-w-md animate-fade-up delay-1 text-sm text-muted sm:text-[15px]">
           АНУ дахь Монголчуудад зориулсан мэдээллийн эх сурвалж

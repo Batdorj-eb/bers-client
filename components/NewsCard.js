@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AuthorAvatar from "@/components/AuthorAvatar";
 import { author } from "@/lib/author";
 
 export default function NewsCard({ news }) {
@@ -26,14 +27,7 @@ export default function NewsCard({ news }) {
           {news.summary}
         </p>
         <p className="mt-3 flex min-w-0 items-center gap-2 text-xs text-muted/80">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={author.avatar}
-            alt=""
-            width={18}
-            height={18}
-            className="h-[18px] w-[18px] shrink-0 rounded-full object-cover"
-          />
+          <AuthorAvatar />
           <span className="min-w-0 truncate">
             {author.name} · {news.date}
           </span>

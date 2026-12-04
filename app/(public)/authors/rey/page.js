@@ -1,3 +1,4 @@
+import AuthorAvatar from "@/components/AuthorAvatar";
 import PageShell from "@/components/PageShell";
 import { author } from "@/lib/author";
 import { SITE_URL } from "@/lib/site";
@@ -59,14 +60,7 @@ export default function ReyAuthorPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
       <article className="min-w-0 max-w-2xl">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={author.avatar}
-          alt={author.name}
-          width={144}
-          height={144}
-          className="h-28 w-28 rounded-full object-cover sm:h-36 sm:w-36"
-        />
+        <AuthorAvatar size="lg" alt={author.name} />
         <span className="mt-5 block h-1 w-8 rounded-full bg-accent" aria-hidden />
         <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">
           {author.name}

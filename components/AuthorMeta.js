@@ -1,17 +1,11 @@
 import Link from "next/link";
+import AuthorAvatar from "@/components/AuthorAvatar";
 import { author, formatPublishedLabel } from "@/lib/author";
 
 export default function AuthorMeta({ date }) {
   return (
     <div className="mt-4 flex items-center gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={author.avatar}
-        alt={author.name}
-        width={48}
-        height={48}
-        className="h-12 w-12 shrink-0 rounded-full object-cover"
-      />
+      <AuthorAvatar size="md" />
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <span className="h-3.5 w-0.5 shrink-0 rounded-sm bg-accent" aria-hidden />
