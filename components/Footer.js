@@ -1,5 +1,7 @@
 import Link from "next/link";
+import FacebookIcon from "@/components/FacebookIcon";
 import { categories } from "@/lib/newsData";
+import { FACEBOOK_PAGE_URL } from "@/lib/site";
 
 export const FOOTER_ABOUT =
   "Bers.mn нь АНУ-д амьдарч буй Монголчуудад зориулсан цорын ганц мэдээллийн цахим хэвлэл юм. Бид цагаачлал, виз, хууль, мужуудын шийдвэр, бизнес, даатгал болон монгол, дэлхийн мэдээг баталгаат эх сурвалжуудаас шуурхай, мэргэжлийн түвшинд хүргэхийг зорьж байна.";
@@ -49,18 +51,16 @@ export default function Footer() {
               <span className="text-white/45">Байршил: </span>
               Denver, CO, USA
             </li>
-            <li>
-              <span className="text-white/45">Facebook: </span>
-              <a
-                href="https://www.facebook.com/bers.mn"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-white transition hover:text-accent"
-              >
-                bers.mn
-              </a>
-            </li>
           </ul>
+          <a
+            href={FACEBOOK_PAGE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-flex min-h-11 max-w-full items-center gap-2.5 rounded-full border border-white/20 px-3.5 text-sm font-semibold text-white transition hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <FacebookIcon className="h-4 w-4 shrink-0" />
+            Бидний Facebook
+          </a>
         </div>
 
         <div className="min-w-0">
