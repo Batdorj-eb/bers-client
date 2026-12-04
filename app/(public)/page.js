@@ -3,6 +3,7 @@ import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import { getAds, getNewsList } from "@/lib/api";
+import AuthorAvatar from "@/components/AuthorAvatar";
 import { author } from "@/lib/author";
 import { homeSocialMetadata } from "@/lib/site";
 
@@ -60,14 +61,7 @@ export default async function HomePage() {
               {featured.summary}
             </p>
             <p className="mt-5 flex animate-fade-up items-center gap-2 delay-3 text-sm text-white/55">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={author.avatar}
-                alt=""
-                width={18}
-                height={18}
-                className="h-[18px] w-[18px] shrink-0 rounded-full object-cover"
-              />
+              <AuthorAvatar />
               <span>
                 {author.name} · {featured.date}
               </span>
