@@ -3,6 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { uploadImage } from "@/lib/api";
 import { useAuth } from "@/components/admin/AuthProvider";
+import ScheduleBadge from "@/components/admin/ScheduleBadge";
+import {
+  denverLocalToIso,
+  denverPartsFromIso,
+  denverToday,
+  isScheduled,
+} from "@/lib/schedule";
 import {
   clearEditorDraft,
   editorFieldsEqual,
@@ -12,6 +19,7 @@ import {
 } from "@/lib/editorDraft";
 
 function formFromInitial(initial, categories) {
+  const scheduled = initial?.publishAt ? denverPartsFromIso(initial.publishAt) : null;
   return {
     title: initial?.title || "",
     slug: initial?.slug || "",
@@ -19,8 +27,20 @@ function formFromInitial(initial, categories) {
     summary: initial?.summary || "",
     content: initial?.content || "",
     image: initial?.image || "",
-    date: initial?.date || new Date().toISOString().slice(0, 10),
+    date: scheduled?.date || initial?.date || denverToday(),
+    publishTime: scheduled?.time || "",
   };
+}
+
+function scheduleDraft(form) {
+  if (!form.publishTime) return { item: null, note: "Шууд нийтэлнэ." };
+  try {
+    const item = { publishAt: denverLocalToIso(`${form.date}T${form.publishTime}`) };
+    if (!isScheduled(item)) return { item: null, note: "Шууд нийтэлнэ." };
+    return { item, note: "" };
+  } catch (err) {
+    return { item: null, note: err.message || "Огноо, цаг буруу байна." };
+  }
 }
 
 function ImageUploadField({
@@ -200,15 +220,13 @@ export default function NewsForm({
 
   const authorName = initial?.author || user?.name || "—";
   const authorImage = initial?.authorImage || user?.image || "";
+  const schedule = scheduleDraft(form);
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
         <div className="min-w-0">
-          <p>
-            Ноорог зөвхөн энэ хөтөч дээр хадгалагдана. {submitLabel} дарвал шууд
-            нийтлэгдэнэ.
-          </p>
+          <p>Ноорог зөвхөн энэ хөтөч дээр хадгалагдана.</p>
           {restored && !edits && (
             <p className="mt-1 font-medium text-ink">
               Энэ хөтөч дээр үлдсэн ноорог сэргээгдлээ.
@@ -283,15 +301,45 @@ export default function NewsForm({
         </label>
       </div>
 
-      <label className="block text-sm font-medium text-ink-soft">
-        Огноо
-        <input
-          type="date"
-          className={fieldClass}
-          value={form.date}
-          onChange={(e) => setField("date", e.target.value)}
-        />
-      </label>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <label className="block text-sm font-medium text-ink-soft">
+          Огноо
+          <input
+            type="date"
+            className={fieldClass}
+            value={form.date}
+            onChange={(e) => setField("date", e.target.value)}
+          />
+        </label>
+        <label className="block text-sm font-medium text-ink-soft">
+          Цаг (Денвер)
+          <input
+            type="time"
+            className={fieldClass}
+            value={form.publishTime}
+            onChange={(e) => setField("publishTime", e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
+        {schedule.item ? (
+          <ScheduleBadge item={schedule.item} />
+        ) : (
+          <span>{schedule.note}</span>
+        )}
+        {form.publishTime && (
+          <button
+            type="button"
+            onClick={() => setField("publishTime", "")}
+            className="text-sm text-accent-deep hover:underline"
+          >
+            Цаг арилгах
+          </button>
+        )}
+      </div>
+      <p className="-mt-3 text-xs text-muted">
+        Хоосон эсвэл өнгөрсөн цаг шууд нийтэлнэ. Ирээдүй бол товлоно.
+      </p>
 
       <ImageUploadField
         label="Мэдээний зураг"

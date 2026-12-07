@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
 import { articleSocialMetadata } from "@/lib/site";
+import { formatScheduleLabel, isScheduled } from "@/lib/schedule";
 import NewsCard from "@/components/NewsCard";
 import AuthorMeta from "@/components/AuthorMeta";
 import PageShell from "@/components/PageShell";
@@ -10,6 +12,17 @@ import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
 
 export const dynamic = "force-dynamic";
+
+async function staffToken() {
+  const jar = await cookies();
+  const value = jar.get("bers_admin_token")?.value;
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
 
 function isSourceHeading(text) {
   return /^эх\s+сурвалж(?=$|[\s:;,.])/i.test(text);
@@ -79,8 +92,9 @@ function ArticleBody({ content }) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const news = await getNewsBySlug(slug);
-    if (!news) return { title: "Мэдээ олдсонгүй" };
+    const token = await staffToken();
+    const news = await getNewsBySlug(slug, { token });
+    if (!news || (isScheduled(news) && !token)) return { title: "Мэдээ олдсонгүй" };
     return articleSocialMetadata(news, slug);
   } catch {
     return { title: "Мэдээ олдсонгүй" };
@@ -92,13 +106,14 @@ export default async function NewsDetailPage({ params }) {
 
   let news = null;
   let ads = {};
+  const token = await staffToken();
   try {
-    news = await getNewsBySlug(slug);
+    news = await getNewsBySlug(slug, { token });
   } catch {
     news = null;
   }
 
-  if (!news) {
+  if (!news || (isScheduled(news) && !token)) {
     notFound();
   }
 
@@ -145,6 +160,12 @@ export default async function NewsDetailPage({ params }) {
           <span>{news.category}</span>
         )}
       </nav>
+
+      {isScheduled(news) && (
+        <p className="mb-6 border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-deep">
+          Товлогдсон · {formatScheduleLabel(news.publishAt)} хүртэл олон нийтэд харагдахгүй
+        </p>
+      )}
 
       <article className="article-copy min-w-0 max-w-full animate-fade-up">
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">

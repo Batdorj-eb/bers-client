@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { deleteNews, getNewsList } from "@/lib/api";
 import { FeaturedListBadge, FeaturedUnpinButton } from "@/components/admin/FeaturedPin";
+import ScheduleBadge from "@/components/admin/ScheduleBadge";
 import { pickFeaturedArticle } from "@/lib/featured";
+import { isScheduled } from "@/lib/schedule";
 
 export default function AdminNewsListPage() {
   const [news, setNews] = useState([]);
@@ -12,21 +14,21 @@ export default function AdminNewsListPage() {
   const [loading, setLoading] = useState(true);
   const [isPending, startTransition] = useTransition();
 
-  const load = async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = (await getNewsList()) || [];
-      setNews(data);
-    } catch (err) {
-      setError(err.message || "Мэдээ ачаалж чадсангүй");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    load();
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = (await getNewsList({ includeScheduled: true })) || [];
+        if (!cancelled) setNews(data);
+      } catch (err) {
+        if (!cancelled) setError(err.message || "Мэдээ ачаалж чадсангүй");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const onDelete = (slug) => {
@@ -103,6 +105,11 @@ export default function AdminNewsListPage() {
                       item={item}
                       onHome={pinnedHero?.slug === item.slug}
                     />
+                    {isScheduled(item) && (
+                      <p className="mt-1.5">
+                        <ScheduleBadge item={item} />
+                      </p>
+                    )}
                   </td>
                   <td className="hidden px-4 py-3 text-ink-soft md:table-cell">
                     {item.category}

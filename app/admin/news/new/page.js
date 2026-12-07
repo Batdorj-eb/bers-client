@@ -6,6 +6,7 @@ import { createNews } from "@/lib/api";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
 import { useToast } from "@/components/admin/Toast";
+import { toNewsPayload } from "@/lib/schedule";
 
 function slugify(text) {
   const base = text
@@ -29,7 +30,7 @@ export default function AdminNewNewsPage() {
     setPending(true);
     try {
       const slug = values.slug?.trim() || slugify(values.title);
-      const created = await createNews({ ...values, slug });
+      const created = await createNews({ ...toNewsPayload(values), slug });
       showToast({ message: "Мэдээ амжилттай үүслээ", type: "success" });
       router.push(`/admin/news/${created.slug}/edit`);
       router.refresh();
