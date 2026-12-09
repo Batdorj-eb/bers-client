@@ -4,7 +4,10 @@ import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
 import { isDraftArticle, withoutDrafts } from "@/lib/newsVisibility";
 import { author } from "@/lib/author";
+import { extractKeyPoints } from "@/lib/keyPoints";
+import { selectRelatedArticles } from "@/lib/relatedNews";
 import { articleTags, buildArticleStructuredData, jsonLdString } from "@/lib/seo";
+import { articlePageUrl } from "@/lib/shareLinks";
 import {
   articleSocialMetadata,
   LOGO_URL,
@@ -20,6 +23,8 @@ import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import AdminEditLink from "@/components/AdminEditLink";
+import KeyPoints from "@/components/KeyPoints";
+import ShareBar from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
 
@@ -121,24 +126,23 @@ export default async function NewsDetailPage({ params }) {
   let moreNews = [];
   try {
     const [list, adsData] = await Promise.all([
-      getNewsList({ category: news.categorySlug }),
+      getNewsList({ category: news.categorySlug, limit: 8 }),
       getAds().catch(() => ({})),
     ]);
     ads = adsData || {};
-    moreNews = withoutDrafts(list)
-      .filter((item) => item.slug !== news.slug)
-      .slice(0, 3);
-    if (moreNews.length === 0) {
-      const all = withoutDrafts(await getNewsList({ limit: 4 }));
-      moreNews = all.filter((item) => item.slug !== news.slug).slice(0, 3);
+    const pool = withoutDrafts(list);
+    moreNews = selectRelatedArticles(pool, news, { limit: 4 });
+    if (moreNews.length < 4) {
+      const latest = withoutDrafts(await getNewsList({ limit: 8 }));
+      moreNews = selectRelatedArticles([...pool, ...latest], news, { limit: 4 });
     }
   } catch {
     moreNews = [];
   }
 
-  const related = moreNews.filter((item) => item.category === news.category);
   const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(news.slug)}`;
   const tags = articleTags(news);
+  const keyPoints = extractKeyPoints(news);
   const articleJsonLd = buildArticleStructuredData(news, {
     canonicalUrl,
     imageUrl: toAbsoluteHttps(news.image),
@@ -188,6 +192,7 @@ export default async function NewsDetailPage({ params }) {
         </h1>
 
         <AuthorMeta date={news.date} />
+        <ShareBar url={articlePageUrl(news.slug, SITE_URL)} />
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">
@@ -206,6 +211,7 @@ export default async function NewsDetailPage({ params }) {
           </p>
         )}
 
+        <KeyPoints points={keyPoints} />
         <ArticleBody content={news.content} />
         <ArticleTags tags={tags} />
         <NewsletterSignup className="mt-10" />
@@ -217,9 +223,7 @@ export default async function NewsDetailPage({ params }) {
 
       {moreNews.length > 0 && (
         <section>
-          <h2 className="section-title mb-5 text-xl sm:text-2xl">
-            {related.length > 0 ? "Ижил ангиллын мэдээ" : "Бусад мэдээ"}
-          </h2>
+          <h2 className="section-title mb-5 text-xl sm:text-2xl">Холбоотой мэдээ</h2>
           <div className="flex flex-col gap-5">
             {moreNews.map((item) => (
               <NewsCard key={item.slug} news={item} />
