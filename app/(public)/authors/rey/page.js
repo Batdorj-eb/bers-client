@@ -4,7 +4,7 @@ import { author } from "@/lib/author";
 import { SITE_URL } from "@/lib/site";
 
 export const metadata = {
-  title: `${author.name} | BERS.mn`,
+  title: author.name,
   description: author.bio,
   alternates: { canonical: `${SITE_URL}${author.path}` },
   openGraph: {
@@ -26,7 +26,7 @@ const personJsonLd = {
   jobTitle: "Үүсгэн байгуулагч",
   worksFor: {
     "@type": "Organization",
-    name: "BERS.mn",
+    name: "Bers.mn",
     url: SITE_URL,
   },
   address: {

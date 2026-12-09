@@ -3,9 +3,18 @@ import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
 import { isDraftArticle, withoutDrafts } from "@/lib/newsVisibility";
-import { articleSocialMetadata } from "@/lib/site";
+import { author } from "@/lib/author";
+import { articleTags, buildArticleStructuredData, jsonLdString } from "@/lib/seo";
+import {
+  articleSocialMetadata,
+  LOGO_URL,
+  SITE_NAME,
+  SITE_URL,
+  toAbsoluteHttps,
+} from "@/lib/site";
 import NewsCard from "@/components/NewsCard";
 import AuthorMeta from "@/components/AuthorMeta";
+import ArticleTags from "@/components/ArticleTags";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
@@ -128,9 +137,24 @@ export default async function NewsDetailPage({ params }) {
   }
 
   const related = moreNews.filter((item) => item.category === news.category);
+  const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(news.slug)}`;
+  const tags = articleTags(news);
+  const articleJsonLd = buildArticleStructuredData(news, {
+    canonicalUrl,
+    imageUrl: toAbsoluteHttps(news.image),
+    siteUrl: SITE_URL,
+    siteName: SITE_NAME,
+    logoUrl: LOGO_URL,
+    authorName: author.name,
+    authorUrl: `${SITE_URL}${author.path}`,
+  });
 
   return (
     <PageShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdString(articleJsonLd) }}
+      />
       <nav
         aria-label="Breadcrumb"
         className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted"
@@ -183,6 +207,7 @@ export default async function NewsDetailPage({ params }) {
         )}
 
         <ArticleBody content={news.content} />
+        <ArticleTags tags={tags} />
         <NewsletterSignup className="mt-10" />
       </article>
 

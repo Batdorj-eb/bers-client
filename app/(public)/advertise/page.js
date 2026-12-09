@@ -14,7 +14,7 @@ const image = {
 };
 
 export const metadata = {
-  title: `${title} | BERS.mn`,
+  title,
   description: ADVERTISE_INTRO,
   robots: {
     index: false,

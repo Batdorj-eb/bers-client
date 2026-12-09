@@ -1,12 +1,21 @@
 import { Manrope, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
+import { FOOTER_ABOUT } from "@/components/Footer";
+import {
+  buildSiteGraph,
+  googleSiteVerification,
+  jsonLdString,
+} from "@/lib/seo";
 import {
   FACEBOOK_PAGE_URL,
+  HOME_TITLE,
+  LOGO_URL,
   SITE_DESCRIPTION,
+  SITE_NAME,
   SITE_TITLE,
   SITE_URL,
+  TITLE_TEMPLATE,
 } from "@/lib/site";
-import { FOOTER_ABOUT } from "@/components/Footer";
 
 const manrope = Manrope({
   subsets: ["latin", "cyrillic"],
@@ -21,10 +30,27 @@ const sourceSerif = Source_Serif_4({
   display: "swap",
 });
 
+const googleVerification = googleSiteVerification();
+
 export const metadata = {
   metadataBase: new URL(SITE_URL),
-  title: SITE_TITLE,
+  title: {
+    default: HOME_TITLE,
+    template: TITLE_TEMPLATE,
+  },
   description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    locale: "mn_MN",
+    siteName: SITE_NAME,
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
+  ...(googleVerification
+    ? { verification: { google: googleVerification } }
+    : {}),
 };
 
 export const viewport = {
@@ -32,22 +58,13 @@ export const viewport = {
   initialScale: 1,
 };
 
-const organizationJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "BERS.mn",
-  url: SITE_URL,
+const siteJsonLd = buildSiteGraph({
+  siteUrl: SITE_URL,
+  siteName: SITE_NAME,
   description: FOOTER_ABOUT,
-  email: "bersmn@gmail.com",
-  telephone: "+1-720-257-2799",
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Denver",
-    addressRegion: "CO",
-    addressCountry: "US",
-  },
-  sameAs: [FACEBOOK_PAGE_URL],
-};
+  facebookUrl: FACEBOOK_PAGE_URL,
+  logoUrl: LOGO_URL,
+});
 
 export default function RootLayout({ children }) {
   return (
@@ -63,7 +80,7 @@ export default function RootLayout({ children }) {
       <body className="min-h-screen font-body antialiased text-ink">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(siteJsonLd) }}
         />
         {children}
       </body>

@@ -4,6 +4,12 @@ import PageShell from "@/components/PageShell";
 import { categories, getCategoryBySlug } from "@/lib/newsData";
 import { getNewsList } from "@/lib/api";
 import { withoutDrafts } from "@/lib/newsVisibility";
+import {
+  categoryDocumentTitle,
+  categoryKeywords,
+  categoryMetaDescription,
+} from "@/lib/seo";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +21,22 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const category = getCategoryBySlug(slug);
   if (!category) return { title: "Ангилал олдсонгүй" };
+  const title = categoryDocumentTitle(category);
+  const description = categoryMetaDescription(category);
+  const url = `${SITE_URL}/category/${category.slug}`;
   return {
-    title: `${category.name} | BERS.mn`,
-    description: category.description || `${category.name} ангиллын мэдээ`,
+    title,
+    description,
+    keywords: categoryKeywords(category),
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      locale: "mn_MN",
+      siteName: SITE_NAME,
+    },
   };
 }
 

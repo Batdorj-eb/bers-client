@@ -2,7 +2,7 @@ import PageShell from "@/components/PageShell";
 import { NEWSLETTER_COPY } from "@/lib/newsletterCopy";
 
 export const metadata = {
-  title: "Бүртгэл амжилттай | BERS.mn",
+  title: "Бүртгэл амжилттай",
   description: NEWSLETTER_COPY.confirmed,
   robots: { index: false, follow: false },
 };

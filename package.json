@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-detect-module --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/ogImage.test.js lib/rss.test.js lib/newsletter.test.js lib/featured.test.js lib/homeNews.test.js tests/*.test.js"
+    "test": "node --experimental-detect-module --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/ogImage.test.js lib/rss.test.js lib/newsletter.test.js lib/featured.test.js lib/homeNews.test.js lib/seo.test.js tests/*.test.js"
   },
   "dependencies": {
     "next": "16.2.11",

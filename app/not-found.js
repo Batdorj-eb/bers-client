@@ -1,5 +1,10 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Хуудас олдсонгүй",
+  robots: { index: false, follow: false },
+};
+
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-xl px-4 py-28 text-center animate-fade-up">
