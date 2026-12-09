@@ -6,7 +6,9 @@ import { deleteNews, getNewsList, serverDraftsSupported } from "@/lib/api";
 import { formatAdminViewCount } from "@/lib/articleMeta";
 import { isDraftArticle } from "@/lib/newsVisibility";
 import { FeaturedListBadge, FeaturedUnpinButton } from "@/components/admin/FeaturedPin";
+import ScheduleBadge from "@/components/admin/ScheduleBadge";
 import { pickFeaturedArticle } from "@/lib/featured";
+import { isScheduled } from "@/lib/schedule";
 
 export default function AdminNewsListPage() {
   const [published, setPublished] = useState([]);
@@ -22,7 +24,7 @@ export default function AdminNewsListPage() {
     (async () => {
       try {
         const [publishedList, draftList, supported] = await Promise.all([
-          getNewsList(),
+          getNewsList({ includeScheduled: true }),
           getNewsList({ status: "draft" }),
           serverDraftsSupported(),
         ]);
@@ -134,7 +136,7 @@ export default function AdminNewsListPage() {
           )}
         </div>
       ) : (
-        <div className="overflow-hidden border border-line bg-surface">
+        <div className="overflow-x-auto border border-line bg-surface">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line bg-paper/60 text-xs uppercase tracking-wide text-muted">
               <tr>
@@ -166,6 +168,11 @@ export default function AdminNewsListPage() {
                       item={item}
                       onHome={pinnedHero?.slug === item.slug}
                     />
+                    {isScheduled(item) && (
+                      <p className="mt-1.5">
+                        <ScheduleBadge item={item} />
+                      </p>
+                    )}
                   </td>
                   <td className="hidden px-4 py-3 text-ink-soft md:table-cell">
                     {item.category}

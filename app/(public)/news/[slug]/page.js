@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
@@ -7,6 +8,7 @@ import { author } from "@/lib/author";
 import { extractKeyPoints } from "@/lib/keyPoints";
 import { selectRelatedArticles } from "@/lib/relatedNews";
 import { articleTags, buildArticleStructuredData, jsonLdString } from "@/lib/seo";
+import { formatScheduleLabel, isScheduled } from "@/lib/schedule";
 import { articlePageUrl } from "@/lib/shareLinks";
 import {
   articleSocialMetadata,
@@ -28,6 +30,17 @@ import RecordArticleView from "@/components/RecordArticleView";
 import ShareBar from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
+
+async function staffToken() {
+  const jar = await cookies();
+  const value = jar.get("bers_admin_token")?.value;
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
 
 function isSourceHeading(text) {
   return /^эх\s+сурвалж(?=$|[\s:;,.])/i.test(text);
@@ -97,9 +110,12 @@ function ArticleBody({ content }) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const news = await getNewsBySlug(slug);
+    const token = await staffToken();
+    const news = await getNewsBySlug(slug, token ? { token } : {});
     if (!news || isDraftArticle(news)) return { title: "Мэдээ олдсонгүй" };
-    return await articleSocialMetadata(news, slug);
+    const metadata = await articleSocialMetadata(news, slug);
+    if (!isScheduled(news)) return metadata;
+    return { ...metadata, robots: { index: false, follow: false } };
   } catch {
     return { title: "Мэдээ олдсонгүй" };
   }
@@ -110,8 +126,9 @@ export default async function NewsDetailPage({ params }) {
 
   let news = null;
   let ads = {};
+  const token = await staffToken();
   try {
-    news = await getNewsBySlug(slug);
+    news = await getNewsBySlug(slug, token ? { token } : {});
   } catch {
     news = null;
   }
@@ -180,6 +197,12 @@ export default async function NewsDetailPage({ params }) {
         )}
       </nav>
 
+      {isScheduled(news) && (
+        <p className="mb-6 break-words border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-deep">
+          Товлогдсон · {formatScheduleLabel(news.publishAt)} хүртэл олон нийтэд харагдахгүй
+        </p>
+      )}
+
       <article className="article-copy min-w-0 max-w-full animate-fade-up">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
@@ -194,7 +217,7 @@ export default async function NewsDetailPage({ params }) {
 
         <AuthorMeta news={news} />
         <ShareBar url={articlePageUrl(news.slug, SITE_URL)} />
-        <RecordArticleView slug={news.slug} />
+        {!isScheduled(news) && <RecordArticleView slug={news.slug} />}
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">

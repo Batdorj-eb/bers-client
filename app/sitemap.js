@@ -1,8 +1,9 @@
 import { getNewsList } from "@/lib/api";
 import { categories } from "@/lib/newsData";
 import { author } from "@/lib/author";
-import { buildSitemapEntries } from "@/lib/seo";
+import { buildSitemapEntries, publicGuideAndStatePaths } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
+import { US_STATES } from "@/lib/usPlaces";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +23,6 @@ export default async function sitemap() {
     siteUrl: SITE_URL,
     categories,
     authorPath: author.path,
+    staticPaths: publicGuideAndStatePaths(US_STATES),
   });
 }

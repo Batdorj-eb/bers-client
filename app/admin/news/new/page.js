@@ -7,6 +7,7 @@ import { isDraftArticle } from "@/lib/newsVisibility";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
 import { useToast } from "@/components/admin/Toast";
+import { toNewsPayload } from "@/lib/schedule";
 
 function slugify(text) {
   const base = text
@@ -31,8 +32,7 @@ export default function AdminNewNewsPage() {
     try {
       const slug = values.slug?.trim() || slugify(values.title);
       const created = await createNews({
-        ...values,
-        slug,
+        ...toNewsPayload({ ...values, slug }),
         status: "published",
         published: true,
       });
@@ -58,7 +58,7 @@ export default function AdminNewNewsPage() {
     setPending(true);
     try {
       const slug = values.slug?.trim() || slugify(values.title);
-      const created = await saveNewsDraft({ ...values, slug });
+      const created = await saveNewsDraft(toNewsPayload({ ...values, slug }));
       showToast({ message: "Ноорог хадгалагдлаа", type: "success" });
       router.push(`/admin/news/${created.slug}/edit`);
       router.refresh();

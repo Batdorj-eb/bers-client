@@ -19,6 +19,7 @@ export function AuthProvider({ children }) {
 
     (async () => {
       const token = getToken();
+      if (token) setToken(token);
       if (!token) {
         if (!cancelled) {
           setUser(null);

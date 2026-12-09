@@ -1,0 +1,456 @@
+diff --git a/README.md b/README.md
+index 7e6eca0..1b972ce 100644
+--- a/README.md
++++ b/README.md
+@@ -70,6 +70,17 @@ Roles:
+   "content": "Дэлгэрэнгүй",
+   "author": "Нэр",
+   "image": "https://...",
+-  "date": "2026-07-24"
++  "date": "2026-07-24",
++  "publishAt": "2026-12-08T16:00:00.000Z"
+ }
+ ```
++
++`date` is the calendar day shown on the article. `publishAt` is optional. Omit it, or send `null`, to publish immediately (existing articles already work this way). Send a future ISO timestamp to keep the article off every public read until that moment. No cron: list, popular, slug, and comment routes hide a row while `publish_at` is in the future. Staff with `Authorization: Bearer …` and `?includeScheduled=1` on `GET /api/news` can see those rows. `GET /api/news/:slug` returns a future article only to staff.
++
++Existing databases need one additive migration, then a process restart. `npm run db:init` on a live database also re-runs the seed, so prefer:
++
++```bash
++npm run db:migrate
++```
++
++That only runs `ALTER TABLE news ADD COLUMN IF NOT EXISTS publish_at TIMESTAMPTZ`. Rows without the column value stay public. No new environment variable.
+diff --git a/package.json b/package.json
+index b6741c2..488bad7 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,9 @@
+   "scripts": {
+     "dev": "node --watch src/index.js",
+     "start": "node src/index.js",
+-    "db:init": "node src/db/init.js"
++    "db:init": "node src/db/init.js",
++    "db:migrate": "node src/db/migrate.js",
++    "test": "node --test src/lib/publish.test.js"
+   },
+   "dependencies": {
+     "cors": "^2.8.5",
+diff --git a/src/db/init.js b/src/db/init.js
+index 4e0fadb..48a4e8c 100644
+--- a/src/db/init.js
++++ b/src/db/init.js
+@@ -3,6 +3,7 @@ import path from "path";
+ import { fileURLToPath } from "url";
+ import "dotenv/config";
+ import { pool } from "./pool.js";
++import { applyPublishAtMigration } from "./migrate.js";
+ import { hashPassword, ROLES } from "../lib/auth.js";
+ 
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+@@ -101,6 +102,7 @@ async function run() {
+     await client.query(
+       `CREATE INDEX IF NOT EXISTS idx_comments_parent_id ON comments(parent_id)`
+     );
++    await applyPublishAtMigration(client);
+     await client.query(seed);
+     await seedAdmin(client);
+     await seedAds(client);
+diff --git a/src/db/migrate.js b/src/db/migrate.js
+new file mode 100644
+index 0000000..d5cf154
+--- /dev/null
++++ b/src/db/migrate.js
+@@ -0,0 +1,32 @@
++import "dotenv/config";
++import { pool } from "./pool.js";
++
++export const PUBLISH_AT_MIGRATION = [
++  `ALTER TABLE news ADD COLUMN IF NOT EXISTS publish_at TIMESTAMPTZ`,
++  `CREATE INDEX IF NOT EXISTS idx_news_publish_at ON news(publish_at)`,
++];
++
++export async function applyPublishAtMigration(client) {
++  for (const sql of PUBLISH_AT_MIGRATION) {
++    await client.query(sql);
++  }
++}
++
++async function run() {
++  const client = await pool.connect();
++  try {
++    await applyPublishAtMigration(client);
++    console.log("publish_at column ready");
++  } catch (err) {
++    console.error("Migration failed:", err.message);
++    process.exitCode = 1;
++  } finally {
++    client.release();
++    await pool.end();
++  }
++}
++
++const entry = process.argv[1] || "";
++if (entry.endsWith("migrate.js")) {
++  run();
++}
+diff --git a/src/db/schema.sql b/src/db/schema.sql
+index 8beee0b..0249dd1 100644
+--- a/src/db/schema.sql
++++ b/src/db/schema.sql
+@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS news (
+   author_image TEXT NOT NULL DEFAULT '',
+   image        TEXT NOT NULL DEFAULT '',
+   published_at DATE NOT NULL DEFAULT CURRENT_DATE,
++  publish_at   TIMESTAMPTZ,
+   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ );
+@@ -66,6 +67,7 @@ CREATE TABLE IF NOT EXISTS comments (
+ 
+ CREATE INDEX IF NOT EXISTS idx_news_category_id ON news(category_id);
+ CREATE INDEX IF NOT EXISTS idx_news_published_at ON news(published_at DESC);
++CREATE INDEX IF NOT EXISTS idx_news_publish_at ON news(publish_at);
+ CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions(token);
+ CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+ CREATE INDEX IF NOT EXISTS idx_comments_news_id ON comments(news_id);
+diff --git a/src/lib/publish.js b/src/lib/publish.js
+new file mode 100644
+index 0000000..bb4d03a
+--- /dev/null
++++ b/src/lib/publish.js
+@@ -0,0 +1,46 @@
++/**
++ * Scheduled publishing.
++ *
++ * `publish_at` is null, or at/before now: the article is public.
++ * A future `publish_at` stays hidden until the next read, with no cron.
++ * Existing rows have a null `publish_at` and stay public.
++ */
++
++export const PUBLIC_NEWS_PREDICATE =
++  "(n.publish_at IS NULL OR n.publish_at <= NOW())";
++
++export function readPublishAt(body) {
++  if (
++    !body ||
++    typeof body !== "object" ||
++    !Object.prototype.hasOwnProperty.call(body, "publishAt")
++  ) {
++    return { provided: false, value: null };
++  }
++
++  const raw = body.publishAt;
++  if (raw == null || (typeof raw === "string" && raw.trim() === "")) {
++    return { provided: true, value: null };
++  }
++
++  if (typeof raw !== "string" || !raw.includes("T")) {
++    return { provided: true, error: "Нийтлэх цаг буруу байна" };
++  }
++
++  const time = Date.parse(raw);
++  if (!Number.isFinite(time)) {
++    return { provided: true, error: "Нийтлэх цаг буруу байна" };
++  }
++
++  return { provided: true, value: new Date(time).toISOString() };
++}
++
++export function isPubliclyVisible(publishAt, now = Date.now()) {
++  if (publishAt == null || publishAt === "") return true;
++  const time =
++    publishAt instanceof Date ? publishAt.getTime() : Date.parse(String(publishAt));
++  if (!Number.isFinite(time)) return false;
++  const current = now instanceof Date ? now.getTime() : Number(now);
++  if (!Number.isFinite(current)) return false;
++  return time <= current;
++}
+diff --git a/src/lib/publish.test.js b/src/lib/publish.test.js
+new file mode 100644
+index 0000000..031fdde
+--- /dev/null
++++ b/src/lib/publish.test.js
+@@ -0,0 +1,50 @@
++import assert from "node:assert/strict";
++import { describe, it } from "node:test";
++import { isPubliclyVisible, readPublishAt } from "./publish.js";
++
++const NOW = Date.parse("2026-12-07T18:00:00.000Z");
++
++describe("readPublishAt", () => {
++  it("leaves existing rows alone when the field is omitted", () => {
++    assert.deepEqual(readPublishAt({ date: "2026-12-01" }), {
++      provided: false,
++      value: null,
++    });
++    assert.deepEqual(readPublishAt(undefined), { provided: false, value: null });
++  });
++
++  it("publishes immediately when the time is empty", () => {
++    assert.deepEqual(readPublishAt({ publishAt: null }), {
++      provided: true,
++      value: null,
++    });
++    assert.deepEqual(readPublishAt({ publishAt: "  " }), {
++      provided: true,
++      value: null,
++    });
++  });
++
++  it("stores a real timestamp", () => {
++    const result = readPublishAt({ publishAt: "2026-12-08T16:00:00.000Z" });
++    assert.equal(result.provided, true);
++    assert.equal(result.value, "2026-12-08T16:00:00.000Z");
++  });
++
++  it("rejects a date with no time", () => {
++    const result = readPublishAt({ publishAt: "2026-12-08" });
++    assert.equal(result.error, "Нийтлэх цаг буруу байна");
++  });
++});
++
++describe("isPubliclyVisible", () => {
++  it("shows rows with no schedule and rows whose time has arrived", () => {
++    assert.equal(isPubliclyVisible(null, NOW), true);
++    assert.equal(isPubliclyVisible("", NOW), true);
++    assert.equal(isPubliclyVisible("2026-12-07T18:00:00.000Z", NOW), true);
++    assert.equal(isPubliclyVisible("2026-12-07T17:59:00.000Z", NOW), true);
++  });
++
++  it("hides a future timestamp", () => {
++    assert.equal(isPubliclyVisible("2026-12-07T18:00:01.000Z", NOW), false);
++  });
++});
+diff --git a/src/mappers.js b/src/mappers.js
+index 34bde52..3ca19c4 100644
+--- a/src/mappers.js
++++ b/src/mappers.js
+@@ -28,6 +28,7 @@ export function mapNews(row) {
+     authorImage: row.author_image || "",
+     image: row.image,
+     date: formatDate(row.published_at),
++    publishAt: row.publish_at ? new Date(row.publish_at).toISOString() : null,
+     category: row.category_name,
+     categorySlug: row.category_slug,
+     categoryEnglish: row.category_english,
+diff --git a/src/middleware/auth.js b/src/middleware/auth.js
+index 3c7a1de..7febfbd 100644
+--- a/src/middleware/auth.js
++++ b/src/middleware/auth.js
+@@ -35,3 +35,18 @@ export const requireStaff = [
+   requireAuth,
+   requireRole(ROLES.ADMIN, ROLES.PUBLISHER),
+ ];
++
++/** Attach a staff user when the bearer token is valid. Never rejects the request. */
++export async function optionalStaff(req, _res, next) {
++  try {
++    const token = getBearerToken(req);
++    if (!token) return next();
++    const user = await getUserByToken(token);
++    if (user && (user.role === ROLES.ADMIN || user.role === ROLES.PUBLISHER)) {
++      req.user = user;
++    }
++  } catch (err) {
++    console.error(err);
++  }
++  next();
++}
+diff --git a/src/routes/comments.js b/src/routes/comments.js
+index 94a1d57..0c21b37 100644
+--- a/src/routes/comments.js
++++ b/src/routes/comments.js
+@@ -1,6 +1,6 @@
+ import { Router } from "express";
+ import { query } from "../db/pool.js";
+-import { requireAdmin } from "../middleware/auth.js";
++import { optionalStaff, requireAdmin } from "../middleware/auth.js";
+ 
+ const router = Router({ mergeParams: true });
+ 
+@@ -47,14 +47,21 @@ function countComments(nodes) {
+   );
+ }
+ 
+-async function getNewsIdBySlug(slug) {
+-  const { rows } = await query(`SELECT id FROM news WHERE slug = $1`, [slug]);
++async function getNewsIdBySlug(slug, staff) {
++  const { rows } = await query(
++    `SELECT id FROM news
++     WHERE slug = $1
++       AND ($2::boolean OR publish_at IS NULL OR publish_at <= NOW())`,
++    [slug, Boolean(staff)]
++  );
+   return rows[0]?.id || null;
+ }
+ 
++router.use(optionalStaff);
++
+ router.get("/", async (req, res) => {
+   try {
+-    const newsId = await getNewsIdBySlug(req.params.slug);
++    const newsId = await getNewsIdBySlug(req.params.slug, req.user);
+     if (!newsId) {
+       return res.status(404).json({ data: null, error: "Мэдээ олдсонгүй" });
+     }
+@@ -82,7 +89,7 @@ router.get("/", async (req, res) => {
+ 
+ router.post("/", async (req, res) => {
+   try {
+-    const newsId = await getNewsIdBySlug(req.params.slug);
++    const newsId = await getNewsIdBySlug(req.params.slug, req.user);
+     if (!newsId) {
+       return res.status(404).json({ data: null, error: "Мэдээ олдсонгүй" });
+     }
+@@ -151,7 +158,7 @@ router.delete("/:id", ...requireAdmin, async (req, res) => {
+       return res.status(400).json({ data: null, error: "Буруу ID" });
+     }
+ 
+-    const newsId = await getNewsIdBySlug(req.params.slug);
++    const newsId = await getNewsIdBySlug(req.params.slug, req.user);
+     if (!newsId) {
+       return res.status(404).json({ data: null, error: "Мэдээ олдсонгүй" });
+     }
+diff --git a/src/routes/news.js b/src/routes/news.js
+index 847ebfc..bf9bacc 100644
+--- a/src/routes/news.js
++++ b/src/routes/news.js
+@@ -1,7 +1,8 @@
+ import { Router } from "express";
+ import { query } from "../db/pool.js";
+ import { mapNews } from "../mappers.js";
+-import { requireStaff } from "../middleware/auth.js";
++import { optionalStaff, requireStaff } from "../middleware/auth.js";
++import { PUBLIC_NEWS_PREDICATE, readPublishAt } from "../lib/publish.js";
+ 
+ const router = Router();
+ 
+@@ -16,6 +17,7 @@ const NEWS_SELECT = `
+     n.author_image,
+     n.image,
+     n.published_at,
++    n.publish_at,
+     c.name AS category_name,
+     c.slug AS category_slug,
+     c.english AS category_english
+@@ -23,19 +25,25 @@ const NEWS_SELECT = `
+   JOIN categories c ON c.id = n.category_id
+ `;
+ 
+-router.get("/", async (req, res) => {
++router.get("/", optionalStaff, async (req, res) => {
+   try {
+     const { category, limit } = req.query;
+     const params = [];
+-    let sql = NEWS_SELECT;
+-    let where = "";
++    const where = [];
++    const includeScheduled =
++      req.query.includeScheduled === "1" && Boolean(req.user);
+ 
+     if (category) {
+       params.push(category);
+-      where = ` WHERE c.slug = $${params.length}`;
++      where.push(`c.slug = $${params.length}`);
++    }
++
++    if (!includeScheduled) {
++      where.push(PUBLIC_NEWS_PREDICATE);
+     }
+ 
+-    sql += where;
++    let sql = NEWS_SELECT;
++    if (where.length) sql += ` WHERE ${where.join(" AND ")}`;
+     sql += " ORDER BY n.published_at DESC, n.id DESC";
+ 
+     if (limit) {
+@@ -57,6 +65,7 @@ router.get("/popular", async (req, res) => {
+     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 5, 1), 20);
+     const { rows } = await query(
+       `${NEWS_SELECT}
++       WHERE ${PUBLIC_NEWS_PREDICATE}
+        ORDER BY n.published_at DESC, n.id DESC
+        LIMIT $1`,
+       [limit]
+@@ -68,11 +77,13 @@ router.get("/popular", async (req, res) => {
+   }
+ });
+ 
+-router.get("/:slug", async (req, res) => {
++router.get("/:slug", optionalStaff, async (req, res) => {
+   try {
+-    const { rows } = await query(`${NEWS_SELECT} WHERE n.slug = $1`, [
+-      req.params.slug,
+-    ]);
++    const visibility = req.user ? "" : ` AND ${PUBLIC_NEWS_PREDICATE}`;
++    const { rows } = await query(
++      `${NEWS_SELECT} WHERE n.slug = $1${visibility}`,
++      [req.params.slug]
++    );
+ 
+     if (!rows[0]) {
+       return res.status(404).json({ data: null, error: "News not found" });
+@@ -97,6 +108,11 @@ router.post("/", ...requireStaff, async (req, res) => {
+       date,
+     } = req.body || {};
+ 
++    const publish = readPublishAt(req.body || {});
++    if (publish.error) {
++      return res.status(400).json({ data: null, error: publish.error });
++    }
++
+     if (!slug || !categorySlug || !title) {
+       return res.status(400).json({
+         data: null,
+@@ -116,8 +132,8 @@ router.post("/", ...requireStaff, async (req, res) => {
+ 
+     const { rows } = await query(
+       `INSERT INTO news
+-        (slug, category_id, title, summary, content, author, author_image, image, published_at)
+-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9::date, CURRENT_DATE))
++        (slug, category_id, title, summary, content, author, author_image, image, published_at, publish_at)
++       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, COALESCE($9::date, CURRENT_DATE), $10)
+        RETURNING id`,
+       [
+         slug,
+@@ -129,6 +145,7 @@ router.post("/", ...requireStaff, async (req, res) => {
+         authorImage,
+         image,
+         date || null,
++        publish.value,
+       ]
+     );
+ 
+@@ -164,6 +181,11 @@ router.put("/:slug", ...requireStaff, async (req, res) => {
+       date,
+     } = req.body || {};
+ 
++    const publish = readPublishAt(req.body || {});
++    if (publish.error) {
++      return res.status(400).json({ data: null, error: publish.error });
++    }
++
+     if (!slug || !categorySlug || !title) {
+       return res.status(400).json({
+         data: null,
+@@ -187,8 +209,9 @@ router.put("/:slug", ...requireStaff, async (req, res) => {
+         content = COALESCE($5, content),
+         image = COALESCE($6, image),
+         published_at = COALESCE($7::date, published_at),
++        publish_at = CASE WHEN $8::boolean THEN $9::timestamptz ELSE publish_at END,
+         updated_at = NOW()
+-       WHERE id = $8`,
++       WHERE id = $10`,
+       [
+         slug,
+         cat.rows[0].id,
+@@ -197,6 +220,8 @@ router.put("/:slug", ...requireStaff, async (req, res) => {
+         content ?? null,
+         image ?? null,
+         date || null,
++        publish.provided,
++        publish.value,
+         current.rows[0].id,
+       ]
+     );

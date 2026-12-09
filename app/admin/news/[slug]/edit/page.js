@@ -7,7 +7,9 @@ import { isDraftArticle } from "@/lib/newsVisibility";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
 import FeaturedPin from "@/components/admin/FeaturedPin";
+import ScheduleBadge from "@/components/admin/ScheduleBadge";
 import { useToast } from "@/components/admin/Toast";
+import { toNewsPayload } from "@/lib/schedule";
 
 export default function AdminEditNewsPage() {
   const { slug } = useParams();
@@ -40,7 +42,7 @@ export default function AdminEditNewsPage() {
     setPending(true);
     try {
       const updated = await updateNews(slug, {
-        ...values,
+        ...toNewsPayload(values),
         status: "published",
         published: true,
       });
@@ -69,7 +71,7 @@ export default function AdminEditNewsPage() {
   const onSaveDraft = async (values) => {
     setPending(true);
     try {
-      const saved = await saveNewsDraft(values, {
+      const saved = await saveNewsDraft(toNewsPayload(values), {
         existingSlug: slug,
         previous: news,
       });
@@ -106,9 +108,10 @@ export default function AdminEditNewsPage() {
 
   return (
     <div>
-      <h1 className="mb-6 font-display text-3xl font-bold text-ink">
-        Мэдээ засах
-      </h1>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-3xl font-bold text-ink">Мэдээ засах</h1>
+        <ScheduleBadge item={news} />
+      </div>
       <FeaturedPin news={news} onUpdated={setNews} />
       <NewsForm
         categories={categories}
