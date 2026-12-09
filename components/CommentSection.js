@@ -210,24 +210,33 @@ export default function CommentSection({ slug }) {
   const [replyToId, setReplyToId] = useState(null);
   const [replyForm, setReplyForm] = useState({ authorName: "", body: "" });
   const [isPending, startTransition] = useTransition();
+  const [loadedSlug, setLoadedSlug] = useState(slug);
 
-  const load = async () => {
+  if (loadedSlug !== slug) {
+    setLoadedSlug(slug);
     setLoading(true);
     setError("");
-    try {
-      const data = await getComments(slug);
-      setComments(data?.comments || []);
-      setTotal(data?.total || 0);
-    } catch (err) {
-      setError(err.message || "Сэтгэгдэл ачаалж чадсангүй");
-    } finally {
-      setLoading(false);
-    }
-  };
+  }
 
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    getComments(slug)
+      .then((data) => {
+        if (cancelled) return;
+        setComments(data?.comments || []);
+        setTotal(data?.total || 0);
+        setError("");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message || "Сэтгэгдэл ачаалж чадсангүй");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   const onSubmitRoot = (e) => {
