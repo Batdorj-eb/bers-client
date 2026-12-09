@@ -6,6 +6,7 @@ import { getAds, getNewsList } from "@/lib/api";
 import AuthorAvatar from "@/components/AuthorAvatar";
 import { author } from "@/lib/author";
 import { homeSocialMetadata } from "@/lib/site";
+import NewsletterSignup from "@/components/NewsletterSignup";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,8 @@ export default async function HomePage() {
         </div>
 
         <AdSlot ad={ads.midContent} size="banner" className="my-8" />
+
+        <NewsletterSignup className="my-8" />
 
         <div className="flex flex-col gap-5">
           {rest.slice(2).map((news) => (
