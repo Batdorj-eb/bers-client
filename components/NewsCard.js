@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ArticleFacts from "@/components/ArticleFacts";
 import AuthorAvatar from "@/components/AuthorAvatar";
 import { author } from "@/lib/author";
 import AdminEditLink from "@/components/AdminEditLink";
@@ -30,11 +31,10 @@ export default function NewsCard({ news }) {
           </p>
         </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="flex min-w-0 items-center gap-2 text-xs text-muted/80">
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted/80">
             <AuthorAvatar />
-            <span className="min-w-0 truncate">
-              {author.name} · {news.date}
-            </span>
+            <span className="max-w-full truncate">{author.name}</span>
+            <ArticleFacts news={news} lead />
           </p>
           <AdminEditLink slug={news.slug} />
         </div>

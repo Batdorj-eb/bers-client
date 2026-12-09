@@ -11,6 +11,7 @@ import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import AdminEditLink from "@/components/AdminEditLink";
+import RecordArticleView from "@/components/RecordArticleView";
 
 export const dynamic = "force-dynamic";
 
@@ -163,7 +164,8 @@ export default async function NewsDetailPage({ params }) {
           {news.title}
         </h1>
 
-        <AuthorMeta date={news.date} />
+        <AuthorMeta news={news} />
+        <RecordArticleView slug={news.slug} />
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">
