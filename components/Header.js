@@ -36,16 +36,26 @@ export default function Header() {
           >
             BERS<span className="text-accent">.mn</span>
           </Link>
-          <a
-            href={FACEBOOK_PAGE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Бидний Facebook"
-            title="Бидний Facebook"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft transition hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <FacebookIcon className="h-[18px] w-[18px]" />
-          </a>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/advertise"
+              title="Зар сурталчилгаа байршуулах"
+              className="hidden h-11 items-center px-2 text-sm font-semibold text-ink-soft transition hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:inline-flex"
+            >
+              <span className="lg:hidden">Зар</span>
+              <span className="hidden lg:inline">Зар сурталчилгаа байршуулах</span>
+            </Link>
+            <a
+              href={FACEBOOK_PAGE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Бидний Facebook"
+              title="Бидний Facebook"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft transition hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <FacebookIcon className="h-[18px] w-[18px]" />
+            </a>
+          </div>
         </div>
         <p className="mt-2 max-w-md animate-fade-up delay-1 text-sm text-muted sm:text-[15px]">
           АНУ дахь Монголчуудад зориулсан мэдээллийн эх сурвалж

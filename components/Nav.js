@@ -52,6 +52,13 @@ export default function Nav() {
       >
         Нүүр
       </Link>
+      <Link
+        href="/advertise"
+        className={linkClass(pathname === "/advertise", true)}
+        onClick={() => setOpen(false)}
+      >
+        Зар сурталчилгаа байршуулах
+      </Link>
       {categories.map((cat) => {
         const href = `/category/${cat.slug}`;
         const active = pathname === href || pathname?.startsWith(`${href}/`);
@@ -105,7 +112,7 @@ export default function Nav() {
         </span>
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink transition hover:bg-paper/80 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-md text-ink transition hover:bg-paper/80 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-expanded={open}
           aria-controls={menuId}
           aria-label={open ? "Цэс хаах" : "Цэс нээх"}
@@ -136,8 +143,10 @@ export default function Nav() {
         id={menuId}
         inert={open ? undefined : true}
         aria-hidden={!open}
-        className={`md:hidden overflow-hidden border-t border-line/70 transition-[max-height,opacity] duration-300 ease-out ${
-          open ? "max-h-[28rem] opacity-100" : "max-h-0 opacity-0"
+        className={`border-t border-line/70 transition-[max-height,opacity] duration-300 ease-out md:hidden ${
+          open
+            ? "max-h-[calc(100dvh-13.5rem)] overflow-y-auto opacity-100"
+            : "max-h-0 overflow-hidden opacity-0"
         }`}
       >
         <div className="mx-auto max-w-6xl bg-surface/95 backdrop-blur-md">

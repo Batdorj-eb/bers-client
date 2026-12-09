@@ -85,12 +85,15 @@ export default function Footer() {
           <h3 className="mb-4 text-xs font-semibold tracking-[0.16em] text-white/45 uppercase">
             Зар байршуулах
           </h3>
-          <p className="text-sm leading-relaxed text-white/65">
-            Баннер, sidebar, агуулгын дунд зар байршуулах боломжтой.
-          </p>
+          <Link
+            href="/advertise"
+            className="inline-flex min-h-11 w-full items-center justify-center bg-accent px-3 text-center text-sm font-semibold leading-snug text-white transition hover:bg-accent-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            Зар сурталчилгаа байршуулах
+          </Link>
           <a
             href="mailto:ads@bers.mn"
-            className="mt-4 inline-block break-all text-sm font-semibold text-white transition hover:text-accent"
+            className="mt-3 inline-flex min-h-11 items-center break-all text-sm font-semibold text-white transition hover:text-accent"
           >
             ads@bers.mn
           </a>
