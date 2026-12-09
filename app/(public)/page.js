@@ -69,11 +69,13 @@ export default async function HomePage() {
             <p className="mt-4 max-w-2xl animate-fade-up delay-2 text-base leading-relaxed text-white/80 sm:text-lg">
               {featured.summary}
             </p>
-            <p className="mt-5 flex animate-fade-up flex-wrap items-center gap-x-1.5 gap-y-1 delay-3 text-sm text-white/55">
-              <AuthorAvatar />
-              <span>{author.name}</span>
-              <ArticleFacts news={featured} lead />
-              <span className="ml-2 inline-flex items-center gap-1 font-semibold text-white transition group-hover:gap-2">
+            <p className="mt-5 flex animate-fade-up flex-wrap items-center gap-x-2 gap-y-1 delay-3 text-sm text-white/55">
+              <span className="inline-flex items-center gap-2">
+                <AuthorAvatar />
+                <span>{author.name}</span>
+              </span>
+              <ArticleFacts news={featured} />
+              <span className="inline-flex items-center gap-1 font-semibold text-white transition group-hover:gap-2">
                 Унших
                 <span aria-hidden>→</span>
               </span>

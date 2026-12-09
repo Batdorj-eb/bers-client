@@ -1,6 +1,6 @@
 import { formatReadTime, formatRelativeTime } from "@/lib/articleMeta";
 
-export default function ArticleFacts({ news, lead = false }) {
+export default function ArticleFacts({ news }) {
   const time = formatRelativeTime(news);
   const read = formatReadTime(news);
   const items = [];
@@ -16,7 +16,7 @@ export default function ArticleFacts({ news, lead = false }) {
           key={item.key}
           className="inline-flex items-center gap-1.5 whitespace-nowrap"
         >
-          {(lead || index > 0) && <span aria-hidden="true">·</span>}
+          {index > 0 && <span aria-hidden="true">·</span>}
           <span>{item.text}</span>
         </span>
       ))}

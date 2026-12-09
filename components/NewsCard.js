@@ -31,10 +31,12 @@ export default function NewsCard({ news }) {
           </p>
         </Link>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted/80">
-            <AuthorAvatar />
-            <span className="max-w-full truncate">{author.name}</span>
-            <ArticleFacts news={news} lead />
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted/80">
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <AuthorAvatar />
+              <span className="truncate">{author.name}</span>
+            </span>
+            <ArticleFacts news={news} />
           </p>
           <AdminEditLink slug={news.slug} />
         </div>
