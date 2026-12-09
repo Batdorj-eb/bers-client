@@ -7,7 +7,9 @@ import { getAds, getNewsList } from "@/lib/api";
 import AuthorAvatar from "@/components/AuthorAvatar";
 import { withoutDrafts } from "@/lib/newsVisibility";
 import { arrangeHomeNews } from "@/lib/featured";
+import { selectHomeArticles } from "@/lib/homeNews";
 import { author } from "@/lib/author";
+import { categories } from "@/lib/newsData";
 import { homeSocialMetadata } from "@/lib/site";
 import NewsletterSignup from "@/components/NewsletterSignup";
 
@@ -19,10 +21,12 @@ export default async function HomePage() {
   let newsList = [];
   let ads = {};
   try {
-    [newsList, ads] = await Promise.all([
+    const [allNews, loadedAds] = await Promise.all([
       getNewsList().then((d) => withoutDrafts(d)),
       getAds().then((d) => d || {}).catch(() => ({})),
     ]);
+    newsList = selectHomeArticles(allNews);
+    ads = loadedAds;
   } catch (err) {
     console.error("Failed to load news:", err.message);
   }
@@ -107,6 +111,22 @@ export default async function HomePage() {
             <NewsCard key={news.slug} news={news} />
           ))}
         </div>
+
+        <nav aria-label="Өмнөх мэдээ" className="mt-8 border-t border-line/80 pt-6">
+          <p className="text-sm font-semibold text-ink">Өмнөх мэдээ</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {categories.map((cat) => (
+              <li key={cat.slug}>
+                <Link
+                  href={`/category/${cat.slug}`}
+                  className="inline-flex border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-soft transition hover:border-accent hover:text-accent"
+                >
+                  {cat.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </PageShell>
     </>
   );
