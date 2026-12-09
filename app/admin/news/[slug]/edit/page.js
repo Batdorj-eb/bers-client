@@ -2,7 +2,8 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getNewsBySlug, updateNews } from "@/lib/api";
+import { getNewsBySlug, saveNewsDraft, updateNews } from "@/lib/api";
+import { isDraftArticle } from "@/lib/newsVisibility";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
 import { useToast } from "@/components/admin/Toast";
@@ -21,7 +22,7 @@ export default function AdminEditNewsPage() {
     (async () => {
       setLoading(true);
       try {
-        const data = await getNewsBySlug(slug);
+        const data = await getNewsBySlug(slug, { includeDrafts: true });
         if (!cancelled) setNews(data);
       } catch (err) {
         if (!cancelled) setLoadError(err.message || "Мэдээ олдсонгүй");
@@ -37,7 +38,14 @@ export default function AdminEditNewsPage() {
   const onSubmit = async (values) => {
     setPending(true);
     try {
-      const updated = await updateNews(slug, values);
+      const updated = await updateNews(slug, {
+        ...values,
+        status: "published",
+        published: true,
+      });
+      if (isDraftArticle(updated)) {
+        throw new Error("Сервер мэдээг нийтэлсэнгүй. Ноорог хэвээр үлдлээ.");
+      }
       showToast({ message: "Мэдээ амжилттай хадгалагдлаа", type: "success" });
       if (updated.slug !== slug) {
         router.replace(`/admin/news/${updated.slug}/edit`);
@@ -45,9 +53,36 @@ export default function AdminEditNewsPage() {
         setNews(updated);
       }
       router.refresh();
+      return updated;
     } catch (err) {
       showToast({
         message: err.message || "Хадгалж чадсангүй",
+        type: "error",
+      });
+      throw err;
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const onSaveDraft = async (values) => {
+    setPending(true);
+    try {
+      const saved = await saveNewsDraft(values, {
+        existingSlug: slug,
+        previous: news,
+      });
+      showToast({ message: "Ноорог хадгалагдлаа", type: "success" });
+      if (saved.slug !== slug) {
+        router.replace(`/admin/news/${saved.slug}/edit`);
+      } else {
+        setNews(saved);
+      }
+      router.refresh();
+      return saved;
+    } catch (err) {
+      showToast({
+        message: err.message || "Ноорог хадгалж чадсангүй",
         type: "error",
       });
       throw err;
@@ -77,9 +112,10 @@ export default function AdminEditNewsPage() {
         categories={categories}
         initial={news}
         isPending={isPending}
-        submitLabel="Хадгалах"
+        submitLabel={isDraftArticle(news) ? "Нийтлэх" : "Хадгалах"}
         draftKey={`edit:${slug}`}
         onSubmit={onSubmit}
+        onSaveDraft={onSaveDraft}
       />
     </div>
   );

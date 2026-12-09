@@ -1,9 +1,11 @@
 import Link from "next/link";
 import NewsCard from "@/components/NewsCard";
+import AdminEditLink from "@/components/AdminEditLink";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import { getAds, getNewsList } from "@/lib/api";
 import AuthorAvatar from "@/components/AuthorAvatar";
+import { withoutDrafts } from "@/lib/newsVisibility";
 import { author } from "@/lib/author";
 import { homeSocialMetadata } from "@/lib/site";
 import NewsletterSignup from "@/components/NewsletterSignup";
@@ -17,7 +19,7 @@ export default async function HomePage() {
   let ads = {};
   try {
     [newsList, ads] = await Promise.all([
-      getNewsList().then((d) => d || []),
+      getNewsList().then((d) => withoutDrafts(d)),
       getAds().then((d) => d || {}).catch(() => ({})),
     ]);
   } catch (err) {
@@ -73,6 +75,7 @@ export default async function HomePage() {
             </p>
           </div>
         </Link>
+        <AdminEditLink slug={featured.slug} className="mt-3" />
       </section>
 
       <PageShell>

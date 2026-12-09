@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createNews } from "@/lib/api";
+import { createNews, saveNewsDraft } from "@/lib/api";
+import { isDraftArticle } from "@/lib/newsVisibility";
 import { categories } from "@/lib/newsData";
 import NewsForm from "@/components/admin/NewsForm";
 import { useToast } from "@/components/admin/Toast";
@@ -29,13 +30,42 @@ export default function AdminNewNewsPage() {
     setPending(true);
     try {
       const slug = values.slug?.trim() || slugify(values.title);
-      const created = await createNews({ ...values, slug });
+      const created = await createNews({
+        ...values,
+        slug,
+        status: "published",
+        published: true,
+      });
+      if (isDraftArticle(created)) {
+        throw new Error("Сервер мэдээг нийтэлсэнгүй. Ноорог хэвээр үлдлээ.");
+      }
       showToast({ message: "Мэдээ амжилттай үүслээ", type: "success" });
       router.push(`/admin/news/${created.slug}/edit`);
       router.refresh();
+      return created;
     } catch (err) {
       showToast({
         message: err.message || "Хадгалж чадсангүй",
+        type: "error",
+      });
+      throw err;
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const onSaveDraft = async (values) => {
+    setPending(true);
+    try {
+      const slug = values.slug?.trim() || slugify(values.title);
+      const created = await saveNewsDraft({ ...values, slug });
+      showToast({ message: "Ноорог хадгалагдлаа", type: "success" });
+      router.push(`/admin/news/${created.slug}/edit`);
+      router.refresh();
+      return created;
+    } catch (err) {
+      showToast({
+        message: err.message || "Ноорог хадгалж чадсангүй",
         type: "error",
       });
       throw err;
@@ -55,6 +85,7 @@ export default function AdminNewNewsPage() {
         submitLabel="Үүсгэх"
         draftKey="new"
         onSubmit={onSubmit}
+        onSaveDraft={onSaveDraft}
       />
     </div>
   );

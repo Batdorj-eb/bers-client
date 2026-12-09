@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { uploadImage } from "@/lib/api";
 import { useAuth } from "@/components/admin/AuthProvider";
 import {
@@ -10,6 +11,29 @@ import {
   useEditorDraft,
   writeEditorDraft,
 } from "@/lib/editorDraft";
+import { isDraftArticle } from "@/lib/newsVisibility";
+
+const HISTORY_LIMIT = 50;
+
+function slugifyTitle(value) {
+  const base = value
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+  return base || `news-${Date.now()}`;
+}
+
+function applyField(current, key, value, lockSlug) {
+  const next = { ...current, [key]: value };
+  if (key === "title" && !lockSlug) {
+    next.slug = slugifyTitle(value);
+  }
+  return next;
+}
 
 function formFromInitial(initial, categories) {
   return {
@@ -125,16 +149,20 @@ export default function NewsForm({
   categories,
   initial,
   onSubmit,
+  onSaveDraft,
   isPending,
   submitLabel = "Хадгалах",
   draftKey,
 }) {
+  const router = useRouter();
   const { user } = useAuth();
   const [baseline, setBaseline] = useState(() =>
     formFromInitial(initial, categories)
   );
   const [edits, setEdits] = useState(null);
   const [ignoredStored, setIgnoredStored] = useState(false);
+  const [history, setHistory] = useState([]);
+  const [action, setAction] = useState(null);
   const stored = useEditorDraft(draftKey);
   const restored = useMemo(() => {
     if (ignoredStored || !stored || editorFieldsEqual(stored, baseline)) return null;
@@ -143,27 +171,50 @@ export default function NewsForm({
     return { ...stored, categorySlug: baseline.categorySlug };
   }, [ignoredStored, stored, baseline, categories]);
   const form = edits ?? restored ?? baseline;
+  const formRef = useRef(form);
+  const baselineRef = useRef(baseline);
+  const lastEditedKey = useRef(null);
+  const busy = Boolean(isPending || action);
+  const serverDraft = isDraftArticle(initial);
+
+  useEffect(() => {
+    formRef.current = form;
+    baselineRef.current = baseline;
+  }, [form, baseline]);
 
   const setField = (key, value) => {
-    setEdits((prev) => {
-      const next = { ...(prev ?? restored ?? baseline), [key]: value };
-      if (key === "title" && !initial?.slug) {
-        const base = value
-          .toLowerCase()
-          .trim()
-          .replace(/[^\w\s-]/g, "")
-          .replace(/[\s_]+/g, "-")
-          .replace(/-+/g, "-")
-          .replace(/^-|-$/g, "")
-          .slice(0, 80);
-        next.slug = base || `news-${Date.now()}`;
-      }
-      return next;
-    });
+    const current = formRef.current;
+    const next = applyField(current, key, value, Boolean(initial?.slug));
+    if (editorFieldsEqual(current, next)) return;
+    if (lastEditedKey.current !== key) {
+      setHistory((prev) => [...prev.slice(-(HISTORY_LIMIT - 1)), current]);
+      lastEditedKey.current = key;
+    }
+    formRef.current = next;
+    setEdits(next);
+  };
+
+  const undo = () => {
+    if (history.length === 0) return;
+    const previous = history[history.length - 1];
+    lastEditedKey.current = null;
+    formRef.current = previous;
+    setHistory(history.slice(0, -1));
+    setEdits(previous);
+  };
+
+  const confirmLeave = (message) => {
+    if (editorFieldsEqual(formRef.current, baselineRef.current)) return true;
+    return window.confirm(message);
+  };
+
+  const goToList = () => {
+    if (!confirmLeave("Хадгалаагүй өөрчлөлт байна. Жагсаалт руу буцах уу?")) return;
+    router.push("/admin");
   };
 
   useEffect(() => {
-    if (!draftKey || isPending) return undefined;
+    if (!draftKey || isPending || action) return undefined;
     const current = readEditorDraftSnapshot(draftKey);
     if (editorFieldsEqual(form, baseline)) {
       if (current) clearEditorDraft(draftKey);
@@ -174,24 +225,78 @@ export default function NewsForm({
       writeEditorDraft(draftKey, form);
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [form, baseline, draftKey, isPending]);
+  }, [form, baseline, draftKey, isPending, action]);
+
+  useEffect(() => {
+    const onBeforeUnload = (event) => {
+      if (editorFieldsEqual(formRef.current, baselineRef.current)) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const onClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target.closest?.("a[href]");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#")) return;
+      if (editorFieldsEqual(formRef.current, baselineRef.current)) return;
+      if (!window.confirm("Хадгалаагүй өөрчлөлт байна. Энэ хуудсаас гарах уу?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, []);
 
   const revertLocal = () => {
     clearEditorDraft(draftKey);
+    formRef.current = baselineRef.current;
+    lastEditedKey.current = null;
     setEdits(null);
+    setHistory([]);
     setIgnoredStored(true);
+  };
+
+  const rememberSaved = (saved) => {
+    const next = saved ? formFromInitial(saved, categories) : { ...formRef.current };
+    formRef.current = next;
+    baselineRef.current = next;
+    lastEditedKey.current = null;
+    setBaseline(next);
+    setEdits(null);
+    setHistory([]);
+    setIgnoredStored(true);
+    clearEditorDraft(draftKey);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setAction("publish");
     try {
-      await onSubmit(form);
-      setBaseline({ ...form });
-      setEdits(null);
-      setIgnoredStored(true);
-      clearEditorDraft(draftKey);
+      const saved = await onSubmit(form);
+      rememberSaved(saved);
     } catch {
       // The parent page shows the error.
+    } finally {
+      setAction(null);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    setAction("draft");
+    try {
+      const saved = await onSaveDraft(form);
+      if (saved) rememberSaved(saved);
+    } catch {
+      // The parent page shows the error.
+    } finally {
+      setAction(null);
     }
   };
 
@@ -205,9 +310,14 @@ export default function NewsForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-5 border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-paper/60 px-4 py-3 text-sm text-ink-soft">
         <div className="min-w-0">
+          {serverDraft && (
+            <p className="font-medium text-ink">
+              Энэ мэдээ ноорог. Нийтэд харагдахгүй.
+            </p>
+          )}
           <p>
-            Ноорог зөвхөн энэ хөтөч дээр хадгалагдана. {submitLabel} дарвал шууд
-            нийтлэгдэнэ.
+            «Ноорог хадгалах» дарвал мэдээ нийтлэгдэхгүй. «{submitLabel}» дарвал
+            шууд нийтлэгдэнэ. Хөтөч дээрх хуулбар зөвхөн энэ төхөөрөмж дээр сэргээнэ.
           </p>
           {restored && !edits && (
             <p className="mt-1 font-medium text-ink">
@@ -218,10 +328,10 @@ export default function NewsForm({
         <button
           type="button"
           onClick={revertLocal}
-          disabled={isPending}
+          disabled={busy}
           className="shrink-0 border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-50"
         >
-          Ноорог цэвэрлэх
+          Хөтчийн ноорог цэвэрлэх
         </button>
       </div>
       <div className="flex items-center gap-3 border border-line bg-paper/50 px-4 py-3">
@@ -297,7 +407,7 @@ export default function NewsForm({
         label="Мэдээний зураг"
         value={form.image}
         onChange={(url) => setField("image", url)}
-        disabled={isPending}
+        disabled={busy}
         boxClassName="aspect-[4/3]"
         previewClassName="aspect-[4/3] w-full object-cover"
       />
@@ -322,14 +432,43 @@ export default function NewsForm({
         />
       </label>
 
-      <div className="flex justify-end gap-3 pt-2">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-deep disabled:opacity-60"
-        >
-          {isPending ? "Хадгалж байна..." : submitLabel}
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={undo}
+            disabled={busy || history.length === 0}
+            title="Сүүлийн засвар буцаах"
+            className="border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            Буцах
+          </button>
+          <button
+            type="button"
+            onClick={goToList}
+            disabled={busy}
+            className="border border-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            Жагсаалт руу
+          </button>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            disabled={busy}
+            className="border border-accent bg-white px-5 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent-soft disabled:opacity-60"
+          >
+            {action === "draft" ? "Хадгалж байна..." : "Ноорог хадгалах"}
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="bg-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-deep disabled:opacity-60"
+          >
+            {action === "publish" ? "Хадгалж байна..." : submitLabel}
+          </button>
+        </div>
       </div>
     </form>
   );
