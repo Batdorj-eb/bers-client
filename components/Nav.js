@@ -76,6 +76,20 @@ export default function Nav() {
           </Link>
         );
       })}
+      <Link
+        href="/state"
+        className={linkClass(pathname === "/state" || pathname?.startsWith("/state/"), true)}
+        onClick={() => setOpen(false)}
+      >
+        Муж
+      </Link>
+      <Link
+        href="/guide"
+        className={linkClass(pathname === "/guide" || pathname?.startsWith("/guide/"), true)}
+        onClick={() => setOpen(false)}
+      >
+        Заавар
+      </Link>
     </>
   );
 
@@ -99,6 +113,18 @@ export default function Nav() {
           </Link>
         );
       })}
+      <Link
+        href="/state"
+        className={linkClass(pathname === "/state" || pathname?.startsWith("/state/"))}
+      >
+        Муж
+      </Link>
+      <Link
+        href="/guide"
+        className={linkClass(pathname === "/guide" || pathname?.startsWith("/guide/"))}
+      >
+        Заавар
+      </Link>
     </>
   );
 
@@ -157,7 +183,7 @@ export default function Nav() {
       </div>
 
       {/* Desktop links */}
-      <div className="mx-auto hidden max-w-6xl gap-0.5 px-2 sm:px-4 md:flex">
+      <div className="mx-auto hidden max-w-6xl gap-0.5 px-2 sm:px-4 md:flex md:flex-wrap">
         {desktopLinks}
       </div>
     </nav>

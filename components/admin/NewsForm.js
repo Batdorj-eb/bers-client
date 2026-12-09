@@ -35,12 +35,21 @@ function applyField(current, key, value, lockSlug) {
   return next;
 }
 
+function keyPointsField(initial) {
+  const value = initial?.keyPoints ?? initial?.key_points ?? "";
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean).join("\n");
+  }
+  return typeof value === "string" ? value : "";
+}
+
 function formFromInitial(initial, categories) {
   return {
     title: initial?.title || "",
     slug: initial?.slug || "",
     categorySlug: initial?.categorySlug || categories[0]?.slug || "",
     summary: initial?.summary || "",
+    keyPoints: keyPointsField(initial),
     content: initial?.content || "",
     image: initial?.image || "",
     date: initial?.date || new Date().toISOString().slice(0, 10),
@@ -420,6 +429,20 @@ export default function NewsForm({
           value={form.summary}
           onChange={(e) => setField("summary", e.target.value)}
         />
+      </label>
+
+      <label className="block text-sm font-medium text-ink-soft">
+        Гол санаа
+        <textarea
+          rows={3}
+          className={fieldClass}
+          value={form.keyPoints}
+          onChange={(e) => setField("keyPoints", e.target.value)}
+          placeholder="Нэг мөрөнд нэг санаа"
+        />
+        <span className="mt-1 block text-xs font-normal text-muted">
+          Заавал биш. Сервер хадгалаагүй бол хуудас эхний өгүүлбэрээс гаргана.
+        </span>
       </label>
 
       <label className="block text-sm font-medium text-ink-soft">

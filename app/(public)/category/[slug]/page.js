@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
+import StateChips from "@/components/StateChips";
 import { categories, getCategoryBySlug } from "@/lib/newsData";
 import { getNewsList } from "@/lib/api";
 import { withoutDrafts } from "@/lib/newsVisibility";
+import { statesWithArticles } from "@/lib/usPlaces";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +53,7 @@ export default async function CategoryPage({ params }) {
           </p>
         )}
         <p className="mt-3 text-sm text-muted">{items.length} мэдээ олдлоо</p>
+        <StateChips states={statesWithArticles(items)} />
       </header>
 
       {items.length === 0 ? (

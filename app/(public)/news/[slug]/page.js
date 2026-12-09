@@ -3,7 +3,10 @@ import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
 import { isDraftArticle, withoutDrafts } from "@/lib/newsVisibility";
-import { articleSocialMetadata } from "@/lib/site";
+import { extractKeyPoints } from "@/lib/keyPoints";
+import { selectRelatedArticles } from "@/lib/relatedNews";
+import { articlePageUrl } from "@/lib/shareLinks";
+import { articleSocialMetadata, SITE_URL } from "@/lib/site";
 import NewsCard from "@/components/NewsCard";
 import AuthorMeta from "@/components/AuthorMeta";
 import PageShell from "@/components/PageShell";
@@ -11,6 +14,8 @@ import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import AdminEditLink from "@/components/AdminEditLink";
+import KeyPoints from "@/components/KeyPoints";
+import ShareBar from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
 
@@ -112,22 +117,21 @@ export default async function NewsDetailPage({ params }) {
   let moreNews = [];
   try {
     const [list, adsData] = await Promise.all([
-      getNewsList({ category: news.categorySlug }),
+      getNewsList({ category: news.categorySlug, limit: 8 }),
       getAds().catch(() => ({})),
     ]);
     ads = adsData || {};
-    moreNews = withoutDrafts(list)
-      .filter((item) => item.slug !== news.slug)
-      .slice(0, 3);
-    if (moreNews.length === 0) {
-      const all = withoutDrafts(await getNewsList({ limit: 4 }));
-      moreNews = all.filter((item) => item.slug !== news.slug).slice(0, 3);
+    const pool = withoutDrafts(list);
+    moreNews = selectRelatedArticles(pool, news, { limit: 4 });
+    if (moreNews.length < 4) {
+      const latest = withoutDrafts(await getNewsList({ limit: 8 }));
+      moreNews = selectRelatedArticles([...pool, ...latest], news, { limit: 4 });
     }
   } catch {
     moreNews = [];
   }
 
-  const related = moreNews.filter((item) => item.category === news.category);
+  const keyPoints = extractKeyPoints(news);
 
   return (
     <PageShell>
@@ -165,6 +169,9 @@ export default async function NewsDetailPage({ params }) {
 
         <AuthorMeta date={news.date} />
 
+        <KeyPoints points={keyPoints} />
+        <ShareBar url={articlePageUrl(news.slug, SITE_URL)} />
+
         {news.image && (
           <div className="relative mt-7 overflow-hidden">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -192,9 +199,7 @@ export default async function NewsDetailPage({ params }) {
 
       {moreNews.length > 0 && (
         <section>
-          <h2 className="section-title mb-5 text-xl sm:text-2xl">
-            {related.length > 0 ? "Ижил ангиллын мэдээ" : "Бусад мэдээ"}
-          </h2>
+          <h2 className="section-title mb-5 text-xl sm:text-2xl">Холбоотой мэдээ</h2>
           <div className="flex flex-col gap-5">
             {moreNews.map((item) => (
               <NewsCard key={item.slug} news={item} />
