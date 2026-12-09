@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { deleteNews, getNewsList, serverDraftsSupported } from "@/lib/api";
 import { isDraftArticle } from "@/lib/newsVisibility";
+import { FeaturedListBadge, FeaturedUnpinButton } from "@/components/admin/FeaturedPin";
+import { pickFeaturedArticle } from "@/lib/featured";
 
 export default function AdminNewsListPage() {
   const [published, setPublished] = useState([]);
@@ -52,12 +54,19 @@ export default function AdminNewsListPage() {
   };
 
   const visible = tab === "drafts" ? drafts : published;
+  const pinnedHero = pickFeaturedArticle(published);
   const tabClass = (active) =>
     `border px-4 py-2 text-sm font-semibold transition ${
       active
         ? "border-accent bg-white text-accent"
         : "border-line bg-surface text-ink-soft hover:border-accent hover:text-accent"
     }`;
+  const clearPin = (slug) => (prev) =>
+    prev.map((row) =>
+      row.slug === slug
+        ? { ...row, featuredUntil: null, featuredAt: null }
+        : row
+    );
 
   return (
     <div>
@@ -151,6 +160,10 @@ export default function AdminNewsListPage() {
                       )}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">{item.slug}</p>
+                    <FeaturedListBadge
+                      item={item}
+                      onHome={pinnedHero?.slug === item.slug}
+                    />
                   </td>
                   <td className="hidden px-4 py-3 text-ink-soft md:table-cell">
                     {item.category}
@@ -183,6 +196,14 @@ export default function AdminNewsListPage() {
                       >
                         Устгах
                       </button>
+                      <FeaturedUnpinButton
+                        item={item}
+                        disabled={isPending}
+                        onChanged={(next) => {
+                          setPublished(clearPin(next.slug));
+                          setDrafts(clearPin(next.slug));
+                        }}
+                      />
                     </div>
                   </td>
                 </tr>
