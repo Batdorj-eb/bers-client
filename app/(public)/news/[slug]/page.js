@@ -1,15 +1,46 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getAds, getNewsBySlug, getNewsList } from "@/lib/api";
-import { articleSocialMetadata } from "@/lib/site";
+import { isDraftArticle, withoutDrafts } from "@/lib/newsVisibility";
+import { author } from "@/lib/author";
+import { extractKeyPoints } from "@/lib/keyPoints";
+import { selectRelatedArticles } from "@/lib/relatedNews";
+import { articleTags, buildArticleStructuredData, jsonLdString } from "@/lib/seo";
+import { formatScheduleLabel, isScheduled } from "@/lib/schedule";
+import { articlePageUrl } from "@/lib/shareLinks";
+import {
+  articleSocialMetadata,
+  LOGO_URL,
+  SITE_NAME,
+  SITE_URL,
+  toAbsoluteHttps,
+} from "@/lib/site";
 import NewsCard from "@/components/NewsCard";
 import AuthorMeta from "@/components/AuthorMeta";
+import ArticleTags from "@/components/ArticleTags";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import CommentSection from "@/components/CommentSection";
+import NewsletterSignup from "@/components/NewsletterSignup";
+import AdminEditLink from "@/components/AdminEditLink";
+import KeyPoints from "@/components/KeyPoints";
+import RecordArticleView from "@/components/RecordArticleView";
+import ShareBar from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
+
+async function staffToken() {
+  const jar = await cookies();
+  const value = jar.get("bers_admin_token")?.value;
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
 
 function isSourceHeading(text) {
   return /^эх\s+сурвалж(?=$|[\s:;,.])/i.test(text);
@@ -79,9 +110,12 @@ function ArticleBody({ content }) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const news = await getNewsBySlug(slug);
-    if (!news) return { title: "Мэдээ олдсонгүй" };
-    return await articleSocialMetadata(news, slug);
+    const token = await staffToken();
+    const news = await getNewsBySlug(slug, token ? { token } : {});
+    if (!news || isDraftArticle(news)) return { title: "Мэдээ олдсонгүй" };
+    const metadata = await articleSocialMetadata(news, slug);
+    if (!isScheduled(news)) return metadata;
+    return { ...metadata, robots: { index: false, follow: false } };
   } catch {
     return { title: "Мэдээ олдсонгүй" };
   }
@@ -92,13 +126,14 @@ export default async function NewsDetailPage({ params }) {
 
   let news = null;
   let ads = {};
+  const token = await staffToken();
   try {
-    news = await getNewsBySlug(slug);
+    news = await getNewsBySlug(slug, token ? { token } : {});
   } catch {
     news = null;
   }
 
-  if (!news) {
+  if (!news || isDraftArticle(news)) {
     notFound();
   }
 
@@ -109,23 +144,39 @@ export default async function NewsDetailPage({ params }) {
   let moreNews = [];
   try {
     const [list, adsData] = await Promise.all([
-      getNewsList({ category: news.categorySlug }),
+      getNewsList({ category: news.categorySlug, limit: 8 }),
       getAds().catch(() => ({})),
     ]);
     ads = adsData || {};
-    moreNews = (list || []).filter((item) => item.slug !== news.slug).slice(0, 3);
-    if (moreNews.length === 0) {
-      const all = (await getNewsList({ limit: 4 })) || [];
-      moreNews = all.filter((item) => item.slug !== news.slug).slice(0, 3);
+    const pool = withoutDrafts(list);
+    moreNews = selectRelatedArticles(pool, news, { limit: 4 });
+    if (moreNews.length < 4) {
+      const latest = withoutDrafts(await getNewsList({ limit: 8 }));
+      moreNews = selectRelatedArticles([...pool, ...latest], news, { limit: 4 });
     }
   } catch {
     moreNews = [];
   }
 
-  const related = moreNews.filter((item) => item.category === news.category);
+  const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(news.slug)}`;
+  const tags = articleTags(news);
+  const keyPoints = extractKeyPoints(news);
+  const articleJsonLd = buildArticleStructuredData(news, {
+    canonicalUrl,
+    imageUrl: toAbsoluteHttps(news.image),
+    siteUrl: SITE_URL,
+    siteName: SITE_NAME,
+    logoUrl: LOGO_URL,
+    authorName: author.name,
+    authorUrl: `${SITE_URL}${author.path}`,
+  });
 
   return (
     <PageShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdString(articleJsonLd) }}
+      />
       <nav
         aria-label="Breadcrumb"
         className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted"
@@ -146,16 +197,27 @@ export default async function NewsDetailPage({ params }) {
         )}
       </nav>
 
-      <article className="article-copy min-w-0 max-w-full animate-fade-up">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-          {news.category}
+      {isScheduled(news) && (
+        <p className="mb-6 break-words border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-semibold text-accent-deep">
+          Товлогдсон · {formatScheduleLabel(news.publishAt)} хүртэл олон нийтэд харагдахгүй
         </p>
+      )}
+
+      <article className="article-copy min-w-0 max-w-full animate-fade-up">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            {news.category}
+          </p>
+          <AdminEditLink slug={news.slug} />
+        </div>
 
         <h1 className="mt-3 font-display text-3xl font-bold leading-[1.15] tracking-tight text-ink sm:text-4xl md:text-[2.75rem]">
           {news.title}
         </h1>
 
-        <AuthorMeta date={news.date} />
+        <AuthorMeta news={news} />
+        <ShareBar url={articlePageUrl(news.slug, SITE_URL)} />
+        {!isScheduled(news) && <RecordArticleView slug={news.slug} />}
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">
@@ -174,7 +236,10 @@ export default async function NewsDetailPage({ params }) {
           </p>
         )}
 
+        <KeyPoints points={keyPoints} />
         <ArticleBody content={news.content} />
+        <ArticleTags tags={tags} />
+        <NewsletterSignup className="mt-10" />
       </article>
 
       <CommentSection slug={news.slug} />
@@ -183,9 +248,7 @@ export default async function NewsDetailPage({ params }) {
 
       {moreNews.length > 0 && (
         <section>
-          <h2 className="section-title mb-5 text-xl sm:text-2xl">
-            {related.length > 0 ? "Ижил ангиллын мэдээ" : "Бусад мэдээ"}
-          </h2>
+          <h2 className="section-title mb-5 text-xl sm:text-2xl">Холбоотой мэдээ</h2>
           <div className="flex flex-col gap-5">
             {moreNews.map((item) => (
               <NewsCard key={item.slug} news={item} />

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import FacebookIcon from "@/components/FacebookIcon";
+import NewsletterSignup from "@/components/NewsletterSignup";
 import { categories } from "@/lib/newsData";
 import { FACEBOOK_PAGE_URL } from "@/lib/site";
 
@@ -21,6 +22,7 @@ export default function Footer() {
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/60">
             АНУ дахь Монголчуудад зориулсан мэдээллийн эх сурвалж.
           </p>
+          <NewsletterSignup variant="ink" className="mt-6" />
         </div>
 
         <div className="min-w-0">
@@ -82,6 +84,21 @@ export default function Footer() {
         </div>
 
         <div className="min-w-0">
+          <h3 className="mb-4 text-xs font-semibold tracking-[0.16em] text-white/45 uppercase">
+            Уншигчид
+          </h3>
+          <ul className="mb-6 flex flex-col gap-2 text-sm text-white/75">
+            <li>
+              <Link href="/state" className="transition hover:text-white">
+                Муж
+              </Link>
+            </li>
+            <li>
+              <Link href="/guide" className="transition hover:text-white">
+                Америкт амьдрах заавар
+              </Link>
+            </li>
+          </ul>
           <h3 className="mb-4 text-xs font-semibold tracking-[0.16em] text-white/45 uppercase">
             Зар байршуулах
           </h3>

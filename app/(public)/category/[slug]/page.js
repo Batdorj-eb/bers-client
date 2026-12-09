@@ -1,8 +1,17 @@
 import { notFound } from "next/navigation";
 import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
+import StateChips from "@/components/StateChips";
 import { categories, getCategoryBySlug } from "@/lib/newsData";
 import { getNewsList } from "@/lib/api";
+import { withoutDrafts } from "@/lib/newsVisibility";
+import {
+  categoryDocumentTitle,
+  categoryKeywords,
+  categoryMetaDescription,
+} from "@/lib/seo";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { statesWithArticles } from "@/lib/usPlaces";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +23,22 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const category = getCategoryBySlug(slug);
   if (!category) return { title: "Ангилал олдсонгүй" };
+  const title = categoryDocumentTitle(category);
+  const description = categoryMetaDescription(category);
+  const url = `${SITE_URL}/category/${category.slug}`;
   return {
-    title: `${category.name} | BERS.mn`,
-    description: category.description || `${category.name} ангиллын мэдээ`,
+    title,
+    description,
+    keywords: categoryKeywords(category),
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "website",
+      locale: "mn_MN",
+      siteName: SITE_NAME,
+    },
   };
 }
 
@@ -30,7 +52,7 @@ export default async function CategoryPage({ params }) {
 
   let items = [];
   try {
-    items = (await getNewsList({ category: category.slug })) || [];
+    items = withoutDrafts(await getNewsList({ category: category.slug }));
   } catch (err) {
     console.error("Failed to load category news:", err.message);
   }
@@ -50,6 +72,7 @@ export default async function CategoryPage({ params }) {
           </p>
         )}
         <p className="mt-3 text-sm text-muted">{items.length} мэдээ олдлоо</p>
+        <StateChips states={statesWithArticles(items)} />
       </header>
 
       {items.length === 0 ? (

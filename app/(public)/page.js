@@ -1,11 +1,18 @@
 import Link from "next/link";
 import NewsCard from "@/components/NewsCard";
+import AdminEditLink from "@/components/AdminEditLink";
+import ArticleFacts from "@/components/ArticleFacts";
 import PageShell from "@/components/PageShell";
 import AdSlot from "@/components/AdSlot";
 import { getAds, getNewsList } from "@/lib/api";
 import AuthorAvatar from "@/components/AuthorAvatar";
+import { withoutDrafts } from "@/lib/newsVisibility";
+import { arrangeHomeNews } from "@/lib/featured";
+import { selectHomeArticles } from "@/lib/homeNews";
 import { author } from "@/lib/author";
+import { categories } from "@/lib/newsData";
 import { homeSocialMetadata } from "@/lib/site";
+import NewsletterSignup from "@/components/NewsletterSignup";
 
 export const dynamic = "force-dynamic";
 
@@ -15,15 +22,19 @@ export default async function HomePage() {
   let newsList = [];
   let ads = {};
   try {
-    [newsList, ads] = await Promise.all([
-      getNewsList().then((d) => d || []),
+    const [allNews, loadedAds] = await Promise.all([
+      getNewsList().then((d) => withoutDrafts(d)),
       getAds().then((d) => d || {}).catch(() => ({})),
     ]);
+    newsList = selectHomeArticles(allNews);
+    ads = loadedAds;
   } catch (err) {
     console.error("Failed to load news:", err.message);
   }
 
-  if (newsList.length === 0) {
+  const { featured, rest } = arrangeHomeNews(newsList);
+
+  if (!featured) {
     return (
       <PageShell>
         <p className="border border-line bg-surface/70 px-6 py-12 text-center text-muted">
@@ -32,8 +43,6 @@ export default async function HomePage() {
       </PageShell>
     );
   }
-
-  const [featured, ...rest] = newsList;
 
   return (
     <>
@@ -60,18 +69,20 @@ export default async function HomePage() {
             <p className="mt-4 max-w-2xl animate-fade-up delay-2 text-base leading-relaxed text-white/80 sm:text-lg">
               {featured.summary}
             </p>
-            <p className="mt-5 flex animate-fade-up items-center gap-2 delay-3 text-sm text-white/55">
-              <AuthorAvatar />
-              <span>
-                {author.name} · {featured.date}
+            <p className="mt-5 flex animate-fade-up flex-wrap items-center gap-x-2 gap-y-1 delay-3 text-sm text-white/55">
+              <span className="inline-flex items-center gap-2">
+                <AuthorAvatar />
+                <span>{author.name}</span>
               </span>
-              <span className="ml-3 inline-flex items-center gap-1 font-semibold text-white transition group-hover:gap-2">
+              <ArticleFacts news={featured} />
+              <span className="inline-flex items-center gap-1 font-semibold text-white transition group-hover:gap-2">
                 Унших
                 <span aria-hidden>→</span>
               </span>
             </p>
           </div>
         </Link>
+        <AdminEditLink slug={featured.slug} className="mt-3" />
       </section>
 
       <PageShell>
@@ -95,11 +106,29 @@ export default async function HomePage() {
 
         <AdSlot ad={ads.midContent} size="banner" className="my-8" />
 
+        <NewsletterSignup className="my-8" />
+
         <div className="flex flex-col gap-5">
           {rest.slice(2).map((news) => (
             <NewsCard key={news.slug} news={news} />
           ))}
         </div>
+
+        <nav aria-label="Өмнөх мэдээ" className="mt-8 border-t border-line/80 pt-6">
+          <p className="text-sm font-semibold text-ink">Өмнөх мэдээ</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {categories.map((cat) => (
+              <li key={cat.slug}>
+                <Link
+                  href={`/category/${cat.slug}`}
+                  className="inline-flex border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-soft transition hover:border-accent hover:text-accent"
+                >
+                  {cat.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </PageShell>
     </>
   );

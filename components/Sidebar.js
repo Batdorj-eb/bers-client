@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { categories } from "@/lib/newsData";
 import { getPopularNews } from "@/lib/api";
+import { withoutDrafts } from "@/lib/newsVisibility";
 import AdSlot from "@/components/AdSlot";
+import AdminEditLink from "@/components/AdminEditLink";
 
 export default async function Sidebar({ ads = {} }) {
   let popular = [];
   try {
-    popular = (await getPopularNews(5)) || [];
+    popular = withoutDrafts(await getPopularNews(5));
   } catch {
     popular = [];
   }
@@ -53,6 +55,7 @@ export default async function Sidebar({ ads = {} }) {
                     {news.title}
                   </Link>
                   <p className="mt-1 text-xs text-muted">{news.date}</p>
+                  <AdminEditLink slug={news.slug} className="mt-2" />
                 </div>
               </li>
             ))}
