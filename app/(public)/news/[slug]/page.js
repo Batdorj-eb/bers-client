@@ -24,6 +24,7 @@ import CommentSection from "@/components/CommentSection";
 import NewsletterSignup from "@/components/NewsletterSignup";
 import AdminEditLink from "@/components/AdminEditLink";
 import KeyPoints from "@/components/KeyPoints";
+import RecordArticleView from "@/components/RecordArticleView";
 import ShareBar from "@/components/ShareBar";
 
 export const dynamic = "force-dynamic";
@@ -191,8 +192,9 @@ export default async function NewsDetailPage({ params }) {
           {news.title}
         </h1>
 
-        <AuthorMeta date={news.date} />
+        <AuthorMeta news={news} />
         <ShareBar url={articlePageUrl(news.slug, SITE_URL)} />
+        <RecordArticleView slug={news.slug} />
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">

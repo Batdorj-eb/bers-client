@@ -1,8 +1,9 @@
 import Link from "next/link";
+import ArticleFacts from "@/components/ArticleFacts";
 import AuthorAvatar from "@/components/AuthorAvatar";
-import { author, formatPublishedLabel } from "@/lib/author";
+import { author } from "@/lib/author";
 
-export default function AuthorMeta({ date }) {
+export default function AuthorMeta({ news }) {
   return (
     <div className="mt-4 flex items-center gap-3">
       <AuthorAvatar size="md" />
@@ -16,8 +17,8 @@ export default function AuthorMeta({ date }) {
             {author.name}
           </Link>
         </div>
-        <p className="mt-0.5 pl-3.5 text-xs leading-snug text-muted sm:text-[13px]">
-          {formatPublishedLabel(date)}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pl-3.5 text-xs leading-snug text-muted sm:text-[13px]">
+          <ArticleFacts news={news} />
         </p>
       </div>
     </div>

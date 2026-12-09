@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { deleteNews, getNewsList, serverDraftsSupported } from "@/lib/api";
+import { formatAdminViewCount } from "@/lib/articleMeta";
 import { isDraftArticle } from "@/lib/newsVisibility";
 import { FeaturedListBadge, FeaturedUnpinButton } from "@/components/admin/FeaturedPin";
 import { pickFeaturedArticle } from "@/lib/featured";
@@ -144,6 +145,7 @@ export default function AdminNewsListPage() {
                 <th className="hidden px-4 py-3 font-semibold sm:table-cell">
                   Огноо
                 </th>
+                <th className="px-4 py-3 font-semibold">Үзсэн</th>
                 <th className="px-4 py-3 font-semibold">Үйлдэл</th>
               </tr>
             </thead>
@@ -170,6 +172,13 @@ export default function AdminNewsListPage() {
                   </td>
                   <td className="hidden px-4 py-3 text-muted sm:table-cell">
                     {item.date}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-ink">
+                    {formatAdminViewCount(item) ?? (
+                      <span className="text-muted" title="Сервер үзэлт хадгалаагүй байна">
+                        —
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
