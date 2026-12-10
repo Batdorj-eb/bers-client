@@ -13,6 +13,7 @@ import { author } from "@/lib/author";
 import { categories } from "@/lib/newsData";
 import { homeSocialMetadata } from "@/lib/site";
 import NewsletterSignup from "@/components/NewsletterSignup";
+import ContentImage from "@/components/ContentImage";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function HomePage() {
           href={`/news/${featured.slug}`}
           className="group relative block min-h-[52vh] overflow-hidden sm:min-h-[56vh]"
         >
-          <img
+          <ContentImage
             src={featured.image}
             alt={featured.title}
             className="absolute inset-0 h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03] animate-image-reveal"

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ArticleFacts from "@/components/ArticleFacts";
 import AuthorAvatar from "@/components/AuthorAvatar";
+import ContentImage from "@/components/ContentImage";
 import { author } from "@/lib/author";
 import AdminEditLink from "@/components/AdminEditLink";
 
@@ -11,7 +12,7 @@ export default function NewsCard({ news }) {
         href={`/news/${news.slug}`}
         className="relative aspect-[16/10] overflow-hidden bg-paper-deep sm:aspect-[4/3] sm:rounded-sm"
       >
-        <img
+        <ContentImage
           src={news.image}
           alt={news.title}
           className="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.04]"

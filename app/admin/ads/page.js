@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { getAdsAdmin, updateAd, uploadImage } from "@/lib/api";
+import ContentImage from "@/components/ContentImage";
 import { useAuth } from "@/components/admin/AuthProvider";
 import { useToast } from "@/components/admin/Toast";
 
@@ -182,8 +183,7 @@ export default function AdminAdsPage() {
               <div className="mb-5 overflow-hidden border border-line bg-paper">
                 <div className={`relative mx-auto ${meta.previewClass}`}>
                   {ad.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <ContentImage
                       src={ad.image}
                       alt={ad.title || meta.label}
                       className="absolute inset-0 h-full w-full object-contain"

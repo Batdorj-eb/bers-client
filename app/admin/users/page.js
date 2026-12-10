@@ -11,6 +11,7 @@ import {
 } from "@/lib/api";
 import { useAuth } from "@/components/admin/AuthProvider";
 import { useToast } from "@/components/admin/Toast";
+import ContentImage from "@/components/ContentImage";
 
 const ROLE_LABEL = {
   admin: "Админ",
@@ -190,8 +191,7 @@ export default function AdminUsersPage() {
         <div className="sm:col-span-2 flex items-center gap-4">
           <div className="h-16 w-16 overflow-hidden rounded-full border border-line bg-paper">
             {form.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={form.image} alt="" className="h-full w-full object-cover" />
+              <ContentImage src={form.image} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-xs text-muted">
                 Зураг
@@ -316,8 +316,7 @@ export default function AdminUsersPage() {
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 overflow-hidden rounded-full border border-line bg-paper">
                         {item.image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
+                          <ContentImage
                             src={item.image}
                             alt={item.name}
                             className="h-full w-full object-cover"

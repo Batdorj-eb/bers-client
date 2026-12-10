@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { uploadImage } from "@/lib/api";
+import ContentImage from "@/components/ContentImage";
 import { useAuth } from "@/components/admin/AuthProvider";
 import ScheduleBadge from "@/components/admin/ScheduleBadge";
 import {
@@ -125,8 +126,7 @@ function ImageUploadField({
           }`}
         >
           {showPreview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <ContentImage
               src={value}
               alt={label}
               className={previewClassName}
@@ -368,8 +368,11 @@ export default function NewsForm({
       <div className="flex items-center gap-3 border border-line bg-paper/50 px-4 py-3">
         <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border border-line bg-white">
           {authorImage ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={authorImage} alt={authorName} className="h-full w-full object-cover" />
+            <ContentImage
+              src={authorImage}
+              alt={authorName}
+              className="h-full w-full object-cover"
+            />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-muted">
               {String(authorName).slice(0, 1).toUpperCase()}

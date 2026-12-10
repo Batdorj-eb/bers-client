@@ -1,7 +1,7 @@
 import AuthorAvatar from "@/components/AuthorAvatar";
 import PageShell from "@/components/PageShell";
 import { author } from "@/lib/author";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, toAbsoluteHttps } from "@/lib/site";
 
 export const metadata = {
   title: author.name,
@@ -12,7 +12,7 @@ export const metadata = {
     description: author.bio,
     url: `${SITE_URL}${author.path}`,
     type: "profile",
-    images: [{ url: `${SITE_URL}${author.avatar}` }],
+    images: [{ url: toAbsoluteHttps(author.avatar) }],
   },
 };
 
@@ -21,7 +21,7 @@ const personJsonLd = {
   "@type": "Person",
   name: author.name,
   url: `${SITE_URL}${author.path}`,
-  image: `${SITE_URL}${author.avatar}`,
+  image: toAbsoluteHttps(author.avatar),
   description: author.bio,
   jobTitle: "Үүсгэн байгуулагч",
   worksFor: {
