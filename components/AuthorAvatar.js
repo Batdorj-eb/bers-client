@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { author } from "@/lib/author";
+import { displayImageUrl } from "@/lib/site";
 
 const SIZE = {
   sm: "h-[18px] w-[18px] text-[7px]",
@@ -41,7 +42,7 @@ function NeutralMark() {
 export default function AuthorAvatar({ size = "sm", alt = "", className = "" }) {
   const imgRef = useRef(null);
   const [failed, setFailed] = useState(false);
-  const src = author.avatar;
+  const src = displayImageUrl(author.avatar);
   const showImage = Boolean(src) && !failed;
   const letters = authorInitials(author.name);
 

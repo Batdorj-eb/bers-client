@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ContentImage from "@/components/ContentImage";
 
 const SIZE_CONFIG = {
   banner: {
@@ -71,8 +72,7 @@ export default function AdSlot({ ad, size = "banner", className = "" }) {
           rel={external ? "noopener noreferrer" : undefined}
           className="block w-full max-w-full"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <ContentImage
             src={ad.image}
             alt={ad.title || label}
             className="block h-auto w-full max-w-full object-contain"

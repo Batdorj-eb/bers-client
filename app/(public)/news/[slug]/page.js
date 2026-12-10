@@ -28,6 +28,7 @@ import AdminEditLink from "@/components/AdminEditLink";
 import KeyPoints from "@/components/KeyPoints";
 import RecordArticleView from "@/components/RecordArticleView";
 import ShareBar from "@/components/ShareBar";
+import ContentImage from "@/components/ContentImage";
 
 export const dynamic = "force-dynamic";
 
@@ -221,8 +222,7 @@ export default async function NewsDetailPage({ params }) {
 
         {news.image && (
           <div className="relative mt-7 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <ContentImage
               src={news.image}
               alt={news.title}
               className="h-64 w-full object-cover sm:h-[26rem] animate-image-reveal"
