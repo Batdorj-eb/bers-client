@@ -10,8 +10,10 @@ import { selectRelatedArticles } from "@/lib/relatedNews";
 import { articleTags, buildArticleStructuredData, jsonLdString } from "@/lib/seo";
 import { formatScheduleLabel, isScheduled } from "@/lib/schedule";
 import { articlePageUrl } from "@/lib/shareLinks";
+import { probeRemoteImage } from "@/lib/ogImage";
 import {
   articleSocialMetadata,
+  displayImageUrl,
   LOGO_URL,
   SITE_NAME,
   SITE_URL,
@@ -162,6 +164,12 @@ export default async function NewsDetailPage({ params }) {
   const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(news.slug)}`;
   const tags = articleTags(news);
   const keyPoints = extractKeyPoints(news);
+  const heroSrc = displayImageUrl(news.image);
+  const heroMeta = heroSrc ? await probeRemoteImage(heroSrc) : null;
+  const heroSize =
+    heroMeta?.width > 0 && heroMeta?.height > 0
+      ? { width: heroMeta.width, height: heroMeta.height }
+      : null;
   const articleJsonLd = buildArticleStructuredData(news, {
     canonicalUrl,
     imageUrl: toAbsoluteHttps(news.image),
@@ -221,11 +229,13 @@ export default async function NewsDetailPage({ params }) {
         {!isScheduled(news) && <RecordArticleView slug={news.slug} />}
 
         {news.image && (
-          <div className="relative mt-7 overflow-hidden">
+          <div className="relative mt-7 overflow-hidden bg-paper">
             <ContentImage
               src={news.image}
               alt={news.title}
-              className="h-64 w-full object-cover sm:h-[26rem] animate-image-reveal"
+              width={heroSize?.width}
+              height={heroSize?.height}
+              className="mx-auto block h-auto w-full max-w-full bg-paper object-contain animate-image-reveal sm:max-h-[42rem]"
             />
           </div>
         )}
