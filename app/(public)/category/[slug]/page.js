@@ -1,10 +1,18 @@
-import { notFound } from "next/navigation";
+import { cache } from "react";
+import { notFound, redirect } from "next/navigation";
 import NewsCard from "@/components/NewsCard";
 import PageShell from "@/components/PageShell";
+import Pagination from "@/components/Pagination";
 import StateChips from "@/components/StateChips";
 import { categories, getCategoryBySlug } from "@/lib/newsData";
 import { getNewsList } from "@/lib/api";
 import { withoutDrafts } from "@/lib/newsVisibility";
+import {
+  articlesForPage,
+  categoryPageHref,
+  categoryPageRedirect,
+  resolveCategoryPage,
+} from "@/lib/pagination";
 import {
   categoryDocumentTitle,
   categoryKeywords,
@@ -13,24 +21,48 @@ import {
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { statesWithArticles } from "@/lib/usPlaces";
 
+const loadCategoryItems = cache(async (slug) => {
+  try {
+    return withoutDrafts(await getNewsList({ category: slug }));
+  } catch (err) {
+    console.error("Failed to load category news:", err.message);
+    return [];
+  }
+});
+
+function categoryCanonicalUrl(slug, page) {
+  return `${SITE_URL}${categoryPageHref(slug, page)}`;
+}
+
 export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return categories.map((cat) => ({ slug: cat.slug }));
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata({ params, searchParams }) {
   const { slug } = await params;
+  const query = await searchParams;
   const category = getCategoryBySlug(slug);
   if (!category) return { title: "Ангилал олдсонгүй" };
-  const title = categoryDocumentTitle(category);
+
+  const items = await loadCategoryItems(category.slug);
+  const { page, pages } = resolveCategoryPage(query?.page, items.length);
+  const title =
+    page > 1
+      ? `${categoryDocumentTitle(category)} — ${page}-р хуудас`
+      : categoryDocumentTitle(category);
   const description = categoryMetaDescription(category);
-  const url = `${SITE_URL}/category/${category.slug}`;
+  const url = categoryCanonicalUrl(category.slug, page);
   return {
     title,
     description,
     keywords: categoryKeywords(category),
     alternates: { canonical: url },
+    pagination: {
+      previous: page > 1 ? categoryCanonicalUrl(category.slug, page - 1) : null,
+      next: page < pages ? categoryCanonicalUrl(category.slug, page + 1) : null,
+    },
     openGraph: {
       title,
       description,
@@ -42,20 +74,25 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function CategoryPage({ params }) {
+export default async function CategoryPage({ params, searchParams }) {
   const { slug } = await params;
+  const query = await searchParams;
   const category = getCategoryBySlug(slug);
 
   if (!category) {
     notFound();
   }
 
-  let items = [];
-  try {
-    items = withoutDrafts(await getNewsList({ category: category.slug }));
-  } catch (err) {
-    console.error("Failed to load category news:", err.message);
-  }
+  const items = await loadCategoryItems(category.slug);
+  const { page, pages } = resolveCategoryPage(query?.page, items.length);
+  const redirectTo = categoryPageRedirect(
+    category.slug,
+    query?.page,
+    items.length
+  );
+  if (redirectTo) redirect(redirectTo);
+
+  const visible = articlesForPage(items, page);
 
   return (
     <PageShell showMidAd>
@@ -80,11 +117,18 @@ export default async function CategoryPage({ params }) {
           Энэ ангилалд одоогоор мэдээ байхгүй байна.
         </p>
       ) : (
-        <div className="flex flex-col gap-5">
-          {items.map((news) => (
-            <NewsCard key={news.slug} news={news} />
-          ))}
-        </div>
+        <>
+          <div className="flex flex-col gap-5">
+            {visible.map((news) => (
+              <NewsCard key={news.slug} news={news} />
+            ))}
+          </div>
+          <Pagination
+            page={page}
+            pages={pages}
+            hrefFor={(number) => categoryPageHref(category.slug, number)}
+          />
+        </>
       )}
     </PageShell>
   );
