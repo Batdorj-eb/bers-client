@@ -5,16 +5,20 @@ import {
   AD_GROUPS,
   AD_PRODUCTS,
   ADVERTISE_INTRO,
+  BANNER_PRICE_NOTE,
   ESTIMATE_NOTE,
   LABEL_NOTE,
   SUCCESS_MESSAGE,
   buildMailto,
   buildQuote,
+  dayStepOf,
   formatMnt,
   formatPrice,
   formatUsd,
   itemMeta,
+  lineTotalMnt,
   lineUnitLabel,
+  maxQuantityFor,
   normalizeQuantity,
   priceSpoken,
   productsInGroup,
@@ -78,6 +82,9 @@ function RateTable({ group }) {
       >
         {group.title}
       </h2>
+      {group.id === "web" ? (
+        <p className="mt-1 text-sm leading-relaxed text-muted">{BANNER_PRICE_NOTE}</p>
+      ) : null}
       <div className="mt-2 min-w-0 border border-line bg-surface">
         <table className="w-full table-fixed border-collapse text-left text-[13px] leading-snug sm:text-sm">
           <thead>
@@ -139,6 +146,93 @@ function RateTable({ group }) {
   );
 }
 
+function adjustQuantity(current, item, direction) {
+  const step = dayStepOf(item);
+  const base = normalizeQuantity(current, item);
+  return normalizeQuantity(base + direction * step, item);
+}
+
+function QuantityControl({ item, quantity, onQuantity }) {
+  const step = dayStepOf(item);
+  const stepped = step > 1;
+  const label = stepped ? "Хоног" : item.billing === "day" ? "Өдөр" : "Тоо";
+  const unit = stepped ? "хоног" : item.billing === "day" ? "өдөр" : "тоо";
+  const name =
+    item.size && item.size !== "—" ? `${item.name} ${item.size}` : item.name;
+  const normalized = normalizeQuantity(quantity, item);
+  const atMin = normalized <= step;
+  const atMax = normalized >= maxQuantityFor(item);
+
+  const input = (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={step}
+      max={maxQuantityFor(item)}
+      step={step}
+      value={quantity}
+      aria-label={`${name} ${unit}`}
+      onChange={(event) => {
+        const raw = event.target.value;
+        if (raw === "") {
+          onQuantity("");
+          return;
+        }
+        if (stepped) {
+          onQuantity(raw.replace(/\D/g, "").slice(0, 3));
+          return;
+        }
+        onQuantity(normalizeQuantity(raw, item));
+      }}
+      onBlur={() => onQuantity(normalizeQuantity(quantity, item))}
+      className={
+        stepped
+          ? "h-11 w-16 -ml-px border border-line bg-white px-2 text-center text-base text-ink outline-none [appearance:textfield] focus:border-accent [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          : "h-11 w-[4.75rem] border border-line bg-white px-2 text-base text-ink outline-none focus:border-accent"
+      }
+    />
+  );
+
+  if (!stepped) {
+    return (
+      <label className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+        <span>{label}</span>
+        {input}
+      </label>
+    );
+  }
+
+  const buttonClass =
+    "inline-flex h-11 w-11 items-center justify-center border border-line bg-white text-lg leading-none text-ink transition hover:bg-paper disabled:opacity-40";
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+      <span>{label}</span>
+      <div className="inline-flex items-center">
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={`${name} 10 хоногоор хасах`}
+          disabled={atMin}
+          onClick={() => onQuantity(adjustQuantity(quantity, item, -1))}
+        >
+          −
+        </button>
+        {input}
+        <button
+          type="button"
+          className={`${buttonClass} -ml-px`}
+          aria-label={`${name} 10 хоногоор нэмэх`}
+          disabled={atMax}
+          onClick={() => onQuantity(adjustQuantity(quantity, item, 1))}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function emptyContact() {
   return {
     name: "",
@@ -166,7 +260,7 @@ export default function AdvertisePage() {
   const selection = useMemo(() => {
     return AD_PRODUCTS.filter((item) => checked[item.id]).map((item) => ({
       id: item.id,
-      quantity: normalizeQuantity(quantities[item.id]),
+      quantity: normalizeQuantity(quantities[item.id], item),
     }));
   }, [checked, quantities]);
 
@@ -284,8 +378,9 @@ export default function AdvertisePage() {
               <ul>
                 {productsInGroup(group.id).map((item) => {
                   const on = Boolean(checked[item.id]);
-                  const quantity = quantities[item.id] ?? 1;
-                  const lineTotal = item.priceMnt * normalizeQuantity(quantity);
+                  const step = dayStepOf(item);
+                  const quantity = quantities[item.id] ?? step;
+                  const lineTotal = lineTotalMnt(item, normalizeQuantity(quantity, item));
                   return (
                     <li key={item.id} className="border-t border-line/70 px-2 py-1 sm:px-3">
                       <div className="flex items-start gap-1">
@@ -317,31 +412,16 @@ export default function AdvertisePage() {
                             <Price amount={item.priceMnt} />
                           </p>
                           {on ? (
-                            <label className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                              <span>{item.billing === "day" ? "Өдөр" : "Тоо"}</span>
-                              <input
-                                type="number"
-                                inputMode="numeric"
-                                min={1}
-                                max={365}
-                                value={quantity}
-                                aria-label={`${item.name} ${item.billing === "day" ? "өдөр" : "тоо"}`}
-                                onChange={(event) => {
-                                  const raw = event.target.value;
-                                  setQuantities((current) => ({
-                                    ...current,
-                                    [item.id]: raw === "" ? "" : normalizeQuantity(raw),
-                                  }));
-                                }}
-                                onBlur={() => {
-                                  setQuantities((current) => ({
-                                    ...current,
-                                    [item.id]: normalizeQuantity(current[item.id]),
-                                  }));
-                                }}
-                                className="h-11 w-[4.75rem] border border-line bg-white px-2 text-base text-ink outline-none focus:border-accent"
-                              />
-                            </label>
+                            <QuantityControl
+                              item={item}
+                              quantity={quantity}
+                              onQuantity={(value) =>
+                                setQuantities((current) => ({
+                                  ...current,
+                                  [item.id]: value,
+                                }))
+                              }
+                            />
                           ) : null}
                         </div>
                       </div>
@@ -547,18 +627,10 @@ export default function AdvertisePage() {
             <div className="mt-4 border border-line bg-white px-3 py-3">
               <h3 className="text-sm font-semibold text-ink">Сонгосон</h3>
               <div className="mt-2">
-                {ratesOpen ? (
-                  <QuoteLines quote={quote.ok ? quote : { lines: [], totalMnt: 0 }} />
-                ) : quote.ok && quote.lines.length ? (
-                  <ul className="flex flex-col gap-2 text-sm text-ink-soft">
-                    {quote.lines.map((line) => (
-                      <li key={line.id}>
-                        {line.name} · {line.quantity} {lineUnitLabel(line)}
-                      </li>
-                    ))}
-                  </ul>
+                {quote.ok ? (
+                  <QuoteLines quote={quote} />
                 ) : (
-                  <p className="text-sm text-muted">Сонгосон зүйл алга.</p>
+                  <p className="text-sm text-muted">{quote.error}</p>
                 )}
               </div>
             </div>

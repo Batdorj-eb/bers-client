@@ -15,7 +15,7 @@ function validBody(overrides = {}) {
     materials: "no",
     note: "Туршилт",
     items: [
-      { id: "banner-970", quantity: 2 },
+      { id: "banner-970", quantity: 20 },
       { id: "fb-story", quantity: 1 },
     ],
     ...overrides,
@@ -77,7 +77,7 @@ test("Resend success emails the quote with USD to the default inbox", async () =
   assert.deepEqual(payload.to, ["bersmn@gmail.com"]);
   assert.equal(payload.from, "ads@bers.mn");
   assert.equal(payload.reply_to, "saraa@example.com");
-  assert.match(payload.text, /1,200,000₮ \(~\$333\)/);
+  assert.match(payload.text, /970×90, 20 хоног\): 1,200,000₮ \(~\$333\)/);
   assert.match(payload.text, /220,000₮ \(~\$61\)/);
   assert.match(payload.text, /Нийт: 1,420,000₮ \(~\$394\)/);
   assert.match(payload.text, /Сараа/);
@@ -169,6 +169,12 @@ test("validation rejects a bad email, a missing name, and a zero quantity", asyn
     { env, fetchImpl }
   );
   assert.equal(zero.status, 400);
+
+  const offStep = await call(
+    validBody({ items: [{ id: "banner-970", quantity: 2 }] }),
+    { env, fetchImpl }
+  );
+  assert.equal(offStep.status, 400);
 
   const emptyItems = await call(validBody({ items: [] }), { env, fetchImpl });
   assert.equal(emptyItems.status, 400);
